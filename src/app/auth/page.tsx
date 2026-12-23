@@ -4,7 +4,6 @@ import { useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useAppStore } from '@/lib/store';
-import type { UserRole } from '@/lib/types';
 
 function AuthFormContent() {
   const router = useRouter();
@@ -24,8 +23,7 @@ function AuthFormContent() {
     setError('');
     setBusy(true);
     try {
-      // Every account can both book and host, so there is no type to choose.
-      if (mode === 'signup') await signUp(name || 'Maker', email, password, 'host');
+      if (mode === 'signup') await signUp(name || 'Maker', email, password);
       else await signIn(email, password);
       router.push('/discover');
     } catch (err) {
@@ -42,14 +40,9 @@ function AuthFormContent() {
       setBusy(false);
     }
   }
-  function quickDemo(demoRole: UserRole) {
-    if (demoRole === 'host') {
-      signIn('maya@hearthstoneclay.com', '', 'host', 'Maya Lin');
-      router.push('/host');
-    } else {
-      signIn('elena@example.com', '', 'attendee', 'Elena Vance');
-      router.push('/discover');
-    }
+  function quickDemo() {
+    signIn('elena@example.com', '');
+    router.push('/discover');
   }
 
   return (
@@ -64,8 +57,8 @@ function AuthFormContent() {
         </h1>
         <p className="mt-1 text-[13px] text-ink-body">
           {mode === 'signin'
-            ? 'Sign in to manage bookings or host workshops.'
-            : 'Create an account to reserve seats or teach your craft.'}
+            ? 'Sign in to manage your bookings and saved workshops.'
+            : 'Create an account to reserve seats and save workshops.'}
         </p>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
@@ -128,20 +121,9 @@ function AuthFormContent() {
           <p className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
             Quick Demo Access
           </p>
-          <div className="mt-2.5 flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => quickDemo('attendee')}
-              className="kc-btn-outline px-3 py-1.5 text-[11.5px]"
-            >
+          <div className="mt-2.5">
+            <button type="button" onClick={quickDemo} className="kc-btn-outline px-3 py-1.5 text-[11.5px]">
               Attendee
-            </button>
-            <button
-              type="button"
-              onClick={() => quickDemo('host')}
-              className="kc-btn-outline px-3 py-1.5 text-[11.5px]"
-            >
-              Host (Maya Lin)
             </button>
           </div>
         </div>

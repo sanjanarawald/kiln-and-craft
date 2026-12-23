@@ -84,8 +84,8 @@ function Notice({ text }: { text: string }) {
   return (
     <div className="min-h-screen bg-white px-5 py-24 text-center text-ink-muted">
       <p>{text}</p>
-      <Link href="/host?tab=events" className="kc-btn-primary mt-6">
-        Back to Host Panel
+      <Link href="/admin?tab=events" className="kc-btn-primary mt-6">
+        Back to Admin Panel
       </Link>
     </div>
   );
@@ -100,7 +100,7 @@ function WorkshopLoader() {
   const nextId = params.get('next');
   const sourceId = editId ?? nextId;
   const mode: Mode = editId ? 'edit' : nextId ? 'next' : 'create';
-  const { events, hydrated, currentUser, isLiveFirebase } = useAppStore();
+  const { events, hydrated, currentUser } = useAppStore();
   const source = sourceId ? events.find((e) => e.id === sourceId) : undefined;
   const photoSetId = source?.photoSetId;
 
@@ -118,7 +118,7 @@ function WorkshopLoader() {
   }, [photoSetId]);
 
   if (!hydrated) return loading;
-  if (sourceId && (!source || (isLiveFirebase && source.hostId !== currentUser?.id))) {
+  if (sourceId && source?.hostId !== currentUser?.id) {
     return <Notice text="This workshop is not available to change from your account." />;
   }
   if (loadError) return <Notice text="Could not load the photos. Please try again." />;
@@ -346,7 +346,7 @@ function WorkshopForm({
           },
           photosChanged ? photos : null
         );
-        router.push('/host?tab=events');
+        router.push('/admin?tab=events');
         return;
       }
 
@@ -367,7 +367,7 @@ function WorkshopForm({
             }
           : {}),
       });
-      router.push(`/events/${created.slug}?from=host`);
+      router.push(`/events/${created.slug}?from=admin`);
     } catch (err) {
       console.error(err);
       const message = (err as Error).message ?? '';
@@ -381,7 +381,7 @@ function WorkshopForm({
   }
 
   const heading =
-    mode === 'edit' ? 'Edit workshop' : mode === 'next' ? 'Run the next edition' : 'Host a studio workshop';
+    mode === 'edit' ? 'Edit workshop' : mode === 'next' ? 'Run the next edition' : 'Create a workshop';
   const intro =
     mode === 'edit'
       ? 'Change any detail and save. Bookings already made are kept.'
@@ -392,16 +392,14 @@ function WorkshopForm({
     mode === 'edit' ? 'Save changes' : mode === 'next' ? 'Publish next edition' : 'Publish workshop';
 
   return (
-    <div className="min-h-screen bg-white">
-      <div className="mx-auto max-w-[1060px] px-5 pb-20 pt-10 sm:px-8 sm:pt-12">
-        {mode !== 'create' && (
-          <Link
-            href="/host?tab=events"
-            className="mb-4 inline-block text-[12.5px] font-medium text-ink-body hover:text-kiln"
-          >
-            ← Back to Host Panel
-          </Link>
-        )}
+    <div className="flex min-h-[calc(100svh-79px)] flex-col bg-white">
+      <div className="mx-auto w-full max-w-[1060px] flex-1 px-5 pb-20 pt-10 sm:px-8 sm:pt-12">
+        <Link
+          href="/admin?tab=events"
+          className="mb-4 inline-block text-[12.5px] font-medium text-ink-body hover:text-kiln"
+        >
+          ← Back to Admin Panel
+        </Link>
         <h1 className="font-serif text-[34px] font-semibold tracking-tight text-ink sm:text-[40px]">
           {heading}
         </h1>
@@ -778,7 +776,7 @@ function WorkshopForm({
         </div>
       </div>
 
-      <Footer />
+      <Footer compact />
     </div>
   );
 }

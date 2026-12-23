@@ -7,6 +7,8 @@ import {
   updateProfile,
 } from 'firebase/auth';
 import {
+  arrayRemove,
+  arrayUnion,
   collection,
   deleteDoc,
   doc,
@@ -28,7 +30,6 @@ import type {
   Expense,
   SeriesAlert,
   UserProfile,
-  UserRole,
   WorkshopEvent,
 } from './types';
 
@@ -70,13 +71,7 @@ export function watchUser(
   };
 }
 
-export async function register(
-  name: string,
-  email: string,
-  password: string,
-  role: UserRole,
-  studioName?: string
-): Promise<UserRole> {
+export async function register(name: string, email: string, password: string) {
   const { auth, db } = services();
   const { user } = await createUserWithEmailAndPassword(auth, email, password);
   await updateProfile(user, { displayName: name });
@@ -84,22 +79,53 @@ export async function register(
     id: user.uid,
     name,
     email,
-    role,
-    studioName: role === 'host' ? studioName || `${name}'s Studio` : undefined,
+    role: 'attendee',
     createdAt: new Date().toISOString(),
   };
   await setDoc(doc(db, 'users', user.uid), profile);
-  return role;
 }
 
-export async function logIn(email: string, password: string): Promise<UserRole> {
-  const { auth, db } = services();
-  const { user } = await signInWithEmailAndPassword(auth, email, password);
-  const snap = await getDoc(doc(db, 'users', user.uid));
-  return (snap.data() as UserProfile | undefined)?.role ?? 'attendee';
+export async function logIn(email: string, password: string) {
+  await signInWithEmailAndPassword(services().auth, email, password);
 }
 
 export const logOut = () => signOut(services().auth);
+
+// An account is an Admin once it has a record here. null means it has none.
+export function watchAdmin(uid: string, onData: (studioName: string | null) => void) {
+  return onSnapshot(
+    doc(services().db, 'admins', uid),
+    (snap) => onData(snap.exists() ? String(snap.data().studioName ?? '') : null),
+    (e) => {
+      console.error(e);
+      onData(null);
+    }
+  );
+}
+
+export const becomeAdmin = (uid: string, studioName: string) =>
+  setDoc(doc(services().db, 'admins', uid), { studioName, createdAt: new Date().toISOString() });
+
+/* ---------- Saved workshops ---------- */
+
+export function watchSaved(
+  uid: string,
+  onData: (eventIds: string[]) => void,
+  onError: (e: Error) => void
+) {
+  return onSnapshot(
+    doc(services().db, 'saved', uid),
+    (snap) => onData((snap.data()?.eventIds as string[] | undefined) ?? []),
+    onError
+  );
+}
+
+export const setSaved = (uid: string, eventId: string, saved: boolean) =>
+  setDoc(
+    doc(services().db, 'saved', uid),
+    { eventIds: saved ? arrayUnion(eventId) : arrayRemove(eventId) },
+    { merge: true }
+  );
 
 /* ---------- Live lists ---------- */
 
@@ -125,6 +151,7 @@ function watchMerged<T extends { id: string }>(
   return () => stops.forEach((stop) => stop());
 }
 
+// Everyone gets the public workshops, plus any of their own.
 export function watchEvents(
   uid: string | undefined,
   onData: (events: WorkshopEvent[]) => void,
@@ -138,6 +165,7 @@ export function watchEvents(
   return watchMerged<WorkshopEvent>(queries, onData, onError);
 }
 
+// Bookings the person made, and bookings on their own workshops.
 export function watchBookings(
   uid: string,
   onData: (bookings: Booking[]) => void,
@@ -189,7 +217,7 @@ export async function fetchPhotos(photoSetId: string): Promise<EventMedia[]> {
     .map(({ url, alt }) => ({ url, alt }));
 }
 
-// Saves a host's edits without touching the seats people have already booked.
+// Saves an Admin's edits without touching the seats people have already booked.
 export async function updateEventDetails(
   event: WorkshopEvent,
   patch: Partial<WorkshopEvent>,

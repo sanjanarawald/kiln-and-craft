@@ -1,6 +1,7 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { Search, SlidersHorizontal, X } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
 import { filterAndSearchEvents } from '@/lib/search';
@@ -8,10 +9,13 @@ import { WorkshopCard } from '@/components/workshops/WorkshopCard';
 import { PastEventsSection } from '@/components/workshops/PastEventsSection';
 import { Footer } from '@/components/layout/Footer';
 
-export default function DiscoverPage() {
+function DiscoverContent() {
   const { events, categories } = useAppStore();
+  const linked = useSearchParams().get('category') ?? 'All';
   const [query, setQuery] = useState('');
-  const [category, setCategory] = useState('All');
+  const [category, setCategory] = useState(linked);
+  // Craft links elsewhere on the site open this page already filtered.
+  useEffect(() => setCategory(linked), [linked]);
   const [skillLevel, setSkillLevel] = useState('All');
   const [maxPrice, setMaxPrice] = useState<number | null>(null);
   const [city, setCity] = useState('All');
@@ -265,5 +269,13 @@ export default function DiscoverPage() {
 
       <Footer />
     </div>
+  );
+}
+
+export default function DiscoverPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-white" />}>
+      <DiscoverContent />
+    </Suspense>
   );
 }

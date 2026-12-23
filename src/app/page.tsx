@@ -7,6 +7,7 @@ import { useAppStore } from '@/lib/store';
 import { WorkshopCard } from '@/components/workshops/WorkshopCard';
 import { PastEventsSection } from '@/components/workshops/PastEventsSection';
 import { Footer } from '@/components/layout/Footer';
+import { BrowseByCraft, Faq, HowItWorks } from '@/components/home/HomeSections';
 
 export default function HomePage() {
   const { events } = useAppStore();
@@ -18,8 +19,7 @@ export default function HomePage() {
         .sort(
           (a, b) =>
             new Date(a.startAtIso).getTime() - new Date(b.startAtIso).getTime()
-        )
-        .slice(0, 3),
+        ),
     [events]
   );
 
@@ -64,6 +64,8 @@ export default function HomePage() {
         </div>
       </section>
 
+      <BrowseByCraft upcoming={upcomingEvents} />
+
       {/* Upcoming Studio Sessions — matches Design Page 1 blush section */}
       <section className="border-t border-blush-border/60 bg-blush">
         <div className="mx-auto max-w-[1060px] px-5 py-14 sm:px-8 sm:py-16">
@@ -77,20 +79,17 @@ export default function HomePage() {
                 printmakers.
               </p>
             </div>
-
-            <Link
-              href="/create"
-              className="inline-flex items-center gap-1 text-[13px] font-medium text-kiln transition-colors hover:text-kiln-hover"
-            >
-              Host a workshop
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
           </div>
 
           <div className="mt-7 flex flex-col gap-4">
-            {upcomingEvents.map((event) => (
+            {upcomingEvents.slice(0, 4).map((event) => (
               <WorkshopCard key={event.id} event={event} />
             ))}
+            {upcomingEvents.length === 0 && (
+              <p className="rounded-2xl border border-blush-border bg-white px-6 py-10 text-center text-[13px] text-ink-body">
+                New dates are on the way. Check back soon.
+              </p>
+            )}
           </div>
 
           <div className="mt-7 text-center">
@@ -105,9 +104,12 @@ export default function HomePage() {
         </div>
       </section>
 
+      <HowItWorks />
+
       {/* Bottom Expired / Past Events Showcase */}
       <PastEventsSection events={pastEvents} />
 
+      <Faq />
       <Footer />
     </div>
   );

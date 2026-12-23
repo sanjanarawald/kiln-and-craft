@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { formatCurrency } from '@/lib/format';
 import { getSeatsLeft } from '@/lib/search';
+import { SaveButton } from '@/components/workshops/SaveButton';
 import type { WorkshopEvent } from '@/lib/types';
 
 interface WorkshopCardProps {
@@ -21,9 +22,8 @@ export function WorkshopCard({
     : event.dateDisplay;
 
   return (
-    <Link
-      href={`/events/${event.slug}`}
-      className={`group flex flex-col gap-4 rounded-2xl border border-blush-border bg-white p-4 transition-all duration-200 hover:border-kiln/30 hover:shadow-card-hover sm:flex-row sm:items-center sm:gap-6 sm:p-5 ${
+    <div
+      className={`group relative flex flex-col gap-4 rounded-2xl border border-blush-border bg-white p-4 transition-all duration-200 hover:border-kiln/30 hover:shadow-card-hover sm:flex-row sm:items-center sm:gap-6 sm:p-5 ${
         isPast ? 'opacity-95' : ''
       }`}
     >
@@ -50,7 +50,9 @@ export function WorkshopCard({
         </p>
         <div className="mt-1 flex flex-wrap items-center gap-2">
           <h3 className="font-sans text-[16.5px] font-semibold tracking-tight text-ink transition-colors group-hover:text-kiln">
-            {event.title}
+            <Link href={`/events/${event.slug}`} className="after:absolute after:inset-0">
+              {event.title}
+            </Link>
           </h3>
           {isPast ? (
             <span className="rounded-full border border-blush-border bg-blush px-2 py-0.5 text-[10px] font-medium text-ink-muted">
@@ -70,7 +72,7 @@ export function WorkshopCard({
       </div>
 
       {/* Right Price & Seats */}
-      <div className="flex shrink-0 items-baseline justify-between border-t border-blush-border/60 pt-3 sm:flex-col sm:items-end sm:justify-center sm:border-t-0 sm:pt-0 sm:text-right">
+      <div className="flex shrink-0 items-center justify-between gap-2 border-t border-blush-border/60 pt-3 sm:flex-col sm:items-end sm:justify-center sm:border-t-0 sm:pt-0 sm:text-right">
         <span className={`text-[15.5px] font-semibold ${isPast ? 'text-ink-muted' : 'text-kiln'}`}>
           {formatCurrency(event.price, event.currency)}
         </span>
@@ -81,7 +83,8 @@ export function WorkshopCard({
               ? 'Sold out'
               : `${seatsLeft} ${seatsLeft === 1 ? 'seat' : 'seats'} left`}
         </span>
+        <SaveButton eventId={event.id} />
       </div>
-    </Link>
+    </div>
   );
 }

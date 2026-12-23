@@ -40,13 +40,12 @@ type HostTab = 'overview' | 'events' | 'attendees' | 'customers' | 'expenses';
 const HOST_TABS: HostTab[] = ['overview', 'events', 'attendees', 'customers', 'expenses'];
 const MAX_RECAP_PHOTOS = 10;
 
-export default function HostPanelPage() {
+export default function AdminPanelPage() {
   const {
     events,
     bookings,
     expenses,
     currentUser,
-    isLiveFirebase,
     updateEvent,
     deleteEvent,
     addPostEventRecap,
@@ -65,7 +64,7 @@ export default function HostPanelPage() {
 
   function openTab(next: HostTab) {
     setTab(next);
-    window.history.replaceState(window.history.state, '', `/host?tab=${next}`);
+    window.history.replaceState(window.history.state, '', `/admin?tab=${next}`);
   }
 
   const [deleteTarget, setDeleteTarget] = useState<WorkshopEvent | null>(null);
@@ -84,32 +83,15 @@ export default function HostPanelPage() {
   const [recapPhotos, setRecapPhotos] = useState<string[]>([]);
   const [recapCaption, setRecapCaption] = useState('');
 
-  // Scope to host-maya by default so demo data is rich out of the box
-  const activeHostId =
-    isLiveFirebase
-      ? currentUser?.id ?? ''
-      : currentUser && events.some((e) => e.hostId === currentUser.id)
-        ? currentUser.id
-        : 'host-maya';
-
-  const hostEvents = useMemo(
-    () => events.filter((e) => e.hostId === activeHostId),
-    [events, activeHostId]
-  );
-
-  const hostBookings = useMemo(
-    () => bookings.filter((b) => b.hostId === activeHostId),
-    [bookings, activeHostId]
-  );
+  // Each Admin sees only their own workshops and what belongs to them.
+  const uid = currentUser?.id;
+  const hostEvents = useMemo(() => events.filter((e) => e.hostId === uid), [events, uid]);
+  const hostBookings = useMemo(() => bookings.filter((b) => b.hostId === uid), [bookings, uid]);
+  const hostExpenses = useMemo(() => expenses.filter((e) => e.hostId === uid), [expenses, uid]);
 
   const activeBookings = useMemo(
     () => hostBookings.filter((b) => b.status !== 'cancelled'),
     [hostBookings]
-  );
-
-  const hostExpenses = useMemo(
-    () => expenses.filter((e) => e.hostId === activeHostId),
-    [expenses, activeHostId]
   );
 
   const analytics = useMemo(() => {
@@ -268,7 +250,7 @@ export default function HostPanelPage() {
     if (!targetEv) return;
 
     addExpense({
-      hostId: activeHostId,
+      hostId: targetEv.hostId,
       eventId: targetEv.id,
       eventTitle: targetEv.title,
       label: expLabel.trim(),
@@ -329,28 +311,28 @@ export default function HostPanelPage() {
 
   const tabs: Array<{ id: HostTab; label: string }> = [
     { id: 'overview', label: 'Analytics' },
-    { id: 'events', label: `Your Events (${hostEvents.length})` },
+    { id: 'events', label: `Workshops (${hostEvents.length})` },
     { id: 'attendees', label: `Attendees (${activeBookings.length})` },
     { id: 'customers', label: `Returning Customers (${analytics.returningCustomersCount})` },
     { id: 'expenses', label: 'Expenses & Profit' },
   ];
 
   return (
-    <div className="min-h-screen bg-blush/45">
-      <div className="mx-auto max-w-[1060px] px-5 pb-20 pt-10 sm:px-8">
+    <div className="flex min-h-[calc(100svh-79px)] flex-col bg-blush/45">
+      <div className="mx-auto w-full max-w-[1060px] flex-1 px-5 pb-20 pt-10 sm:px-8">
         {/* Header */}
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
             <p className="font-mono text-[10.5px] uppercase tracking-[0.08em] text-ink-muted">
-              Host Studio Dashboard · Hearthstone Clay Studio
+              Admin Panel · {currentUser?.studioName ?? 'Your studio'}
             </p>
             <h1 className="mt-1 font-serif text-[34px] font-semibold tracking-tight text-ink sm:text-[38px]">
-              Your studio performance
+              Studio performance
             </h1>
           </div>
-          <Link href="/create" className="kc-btn-primary gap-1.5 self-start sm:self-auto">
+          <Link href="/admin/create" className="kc-btn-primary gap-1.5 self-start sm:self-auto">
             <Plus className="h-4 w-4" />
-            Host new workshop
+            New workshop
           </Link>
         </div>
 
@@ -570,7 +552,7 @@ export default function HostPanelPage() {
                       </span>
                     </div>
                     <Link
-                      href={`/events/${ev.slug}?from=host`}
+                      href={`/events/${ev.slug}?from=admin`}
                       className="mt-1 block font-serif text-[20px] font-medium text-ink hover:text-kiln"
                     >
                       {ev.title}
@@ -583,14 +565,14 @@ export default function HostPanelPage() {
 
                   <div className="flex w-full flex-wrap gap-2 sm:justify-end">
                     <Link
-                      href={`/create?edit=${ev.id}`}
+                      href={`/admin/create?edit=${ev.id}`}
                       className="kc-btn-outline gap-1.5 px-3.5 py-1.5 text-[12px]"
                     >
                       <Pencil className="h-3.5 w-3.5" />
                       Edit
                     </Link>
                     <Link
-                      href={`/create?next=${ev.id}`}
+                      href={`/admin/create?next=${ev.id}`}
                       className="kc-btn-outline gap-1.5 px-3.5 py-1.5 text-[12px]"
                     >
                       <Copy className="h-3.5 w-3.5" />
@@ -1047,7 +1029,7 @@ export default function HostPanelPage() {
         </div>
       )}
 
-      <Footer />
+      <Footer compact />
     </div>
   );
 }

@@ -18,8 +18,8 @@ export default function BookingsPage() {
     : bookings.slice(0, 6);
 
   return (
-    <div className="min-h-screen bg-blush/45">
-      <div className="mx-auto max-w-[1060px] px-5 pb-20 pt-10 sm:px-8">
+    <div className="flex min-h-[calc(100svh-79px)] flex-col bg-blush/45">
+      <div className="mx-auto w-full max-w-[1060px] flex-1 px-5 pb-20 pt-10 sm:px-8">
         <p className="font-mono text-[10.5px] uppercase tracking-[0.08em] text-ink-muted">
           {currentUser ? currentUser.email : 'Sample Reservation History'}
         </p>
@@ -98,7 +98,7 @@ export default function BookingsPage() {
         )}
       </div>
 
-      <Footer />
+      <Footer compact />
     </div>
   );
 }

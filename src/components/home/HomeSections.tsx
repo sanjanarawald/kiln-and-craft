@@ -3,13 +3,11 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import {
-  ArrowRight,
   CalendarCheck,
   ChevronDown,
   Coffee,
   Hammer,
   Hand,
-  MapPin,
   Palette,
   Scissors,
   Search,
@@ -79,7 +77,7 @@ const STEPS = [
 
 export function HowItWorks() {
   return (
-    <section id="how-it-works" className="scroll-mt-24 border-t border-blush-border/60 bg-blush">
+    <section className="border-t border-blush-border/60 bg-blush">
       <div className="mx-auto max-w-[1060px] px-5 py-14 sm:px-8 sm:py-16">
         <h2 className={heading}>How booking works</h2>
         <ol className="mt-7 grid gap-4 md:grid-cols-3">
@@ -94,55 +92,6 @@ export function HowItWorks() {
             </li>
           ))}
         </ol>
-      </div>
-    </section>
-  );
-}
-
-// The studio with the most workshops coming up.
-export function FeaturedStudio({ upcoming }: { upcoming: WorkshopEvent[] }) {
-  const studios = new Map<string, WorkshopEvent[]>();
-  upcoming.forEach((e) => studios.set(e.hostStudio, [...(studios.get(e.hostStudio) ?? []), e]));
-  const top = Array.from(studios.entries()).sort((a, b) => b[1].length - a[1].length)[0];
-  if (!top) return null;
-  const [studio, workshops] = top;
-  const first = workshops[0];
-
-  return (
-    <section className="border-t border-blush-border/60 bg-white">
-      <div className="mx-auto grid max-w-[1060px] items-center gap-8 px-5 py-14 sm:px-8 sm:py-16 md:grid-cols-2">
-        <img
-          src={first.coverImage}
-          alt={first.coverAlt}
-          className="aspect-[4/3] w-full rounded-2xl border border-blush-border bg-blush object-cover"
-        />
-        <div>
-          <p className="font-mono text-[10.5px] uppercase tracking-[0.08em] text-ink-muted">
-            Featured studio
-          </p>
-          <h2 className={`mt-1.5 ${heading}`}>{studio}</h2>
-          <p className="mt-2 inline-flex items-center gap-1.5 text-[13px] text-ink-body">
-            <MapPin className="h-3.5 w-3.5 text-kiln" />
-            {[first.location.district, first.location.city].filter(Boolean).join(', ')}
-          </p>
-          <ul className="mt-5 divide-y divide-blush-border/70 border-y border-blush-border/70">
-            {workshops.slice(0, 3).map((e) => (
-              <li key={e.id}>
-                <Link
-                  href={`/events/${e.slug}`}
-                  className="flex items-center justify-between gap-4 py-3 text-[13.5px] text-ink hover:text-kiln"
-                >
-                  <span className="font-medium">{e.title}</span>
-                  <span className="shrink-0 font-mono text-[11px] text-ink-muted">{e.dateDisplay}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <Link href="/discover" className="kc-btn-outline mt-5 gap-1.5">
-            See all workshops
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
-        </div>
       </div>
     </section>
   );

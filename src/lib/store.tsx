@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import React, { createContext, useContext, useEffect, useState, useCallback, useMemo } from 'react';
 import { isFirebaseConfigured } from './firebase';
 import * as cloud from './cloud';
 import {
@@ -29,6 +29,7 @@ const STORAGE_KEY = 'kiln_and_craft_state_v1';
 const PLATFORM_FEE_RATE = 0.08;
 // Demo mode only. It guards sample data kept in the visitor's own browser.
 export const DEMO_ADMIN_EMAIL = 'admin@kilnandcraft.demo';
+const DEMO_ADMIN_ID = 'host-maya'; // owns the sample workshops
 
 interface PersistedState {
   events: WorkshopEvent[];
@@ -39,6 +40,7 @@ interface PersistedState {
   alerts: SeriesAlert[];
   currentUser: UserProfile | null;
   saved?: Record<string, string[]>; // demo mode: saved workshop ids for each user
+  adminStudios?: Record<string, string>; // demo mode: studio name of each Admin
 }
 
 export interface CreateEventInput {
@@ -91,7 +93,8 @@ interface AppContextValue {
   alerts: SeriesAlert[];
   currentUser: UserProfile | null;
 
-  isAdmin: boolean;
+  isAdmin: boolean; // runs their own workshops
+  becomeAdmin: (studioName: string) => Promise<void>;
   accessReady: boolean; // false while we are still finding out who this is
   savedIds: string[];
   toggleSaved: (eventId: string) => void;
@@ -103,7 +106,7 @@ interface AppContextValue {
 
   createEvent: (input: CreateEventInput) => Promise<WorkshopEvent>;
   updateEvent: (id: string, patch: Partial<WorkshopEvent>) => void;
-  // Pass photos only when the host changed them.
+  // Pass photos only when the Admin changed them.
   editEvent: (id: string, patch: Partial<WorkshopEvent>, photos: EventMedia[] | null) => Promise<void>;
   deleteEvent: (id: string) => Promise<void>;
   addPostEventRecap: (eventId: string, summary: string, photos: EventMedia[]) => Promise<void>;
@@ -169,7 +172,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
   const [authReady, setAuthReady] = useState(false);
   const [syncError, setSyncError] = useState('');
-  const [adminCheck, setAdminCheck] = useState<{ uid: string; value: boolean } | null>(null);
+  const [adminCheck, setAdminCheck] = useState<{ uid: string; studio: string | null } | null>(
+    null
+  );
   const [liveSaved, setLiveSaved] = useState<string[]>([]);
 
   const report = useCallback((e: unknown) => {
@@ -195,6 +200,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           hosts: Array.isArray(parsed.hosts) && parsed.hosts.length > 0 ? parsed.hosts : SEED_HOSTS,
           alerts: Array.isArray(parsed.alerts) ? parsed.alerts : [],
           saved: parsed.saved ?? {},
+          adminStudios: parsed.adminStudios ?? {},
           // Sessions saved before the admin role was removed are signed out.
           currentUser:
             (parsed.currentUser?.role as string) === 'admin' ? null : parsed.currentUser ?? null,
@@ -230,15 +236,26 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setLiveSaved([]);
     if (!isFirebaseConfigured || !uid) return;
     const stops = [
-      cloud.watchAdmin(uid, (value) => setAdminCheck({ uid, value })),
+      cloud.watchAdmin(uid, (studio) => setAdminCheck({ uid, studio })),
       cloud.watchSaved(uid, setLiveSaved, report),
     ];
     return () => stops.forEach((stop) => stop());
   }, [uid, report]);
 
-  const isAdmin = isFirebaseConfigured
-    ? Boolean(uid) && adminCheck?.uid === uid && adminCheck?.value === true
-    : state.currentUser?.email.toLowerCase() === DEMO_ADMIN_EMAIL;
+  // The demo account with sample workshops is always an Admin.
+  const studio = isFirebaseConfigured
+    ? (adminCheck && adminCheck.uid === uid ? adminCheck.studio : null)
+    : uid === DEMO_ADMIN_ID
+      ? 'Hearthstone Clay Studio'
+      : ((uid && state.adminStudios?.[uid]) ?? null);
+  const isAdmin = typeof studio === 'string';
+  const currentUser = useMemo(
+    () =>
+      state.currentUser && studio
+        ? { ...state.currentUser, studioName: studio }
+        : state.currentUser,
+    [state.currentUser, studio]
+  );
   const accessReady = isFirebaseConfigured
     ? authReady && (!uid || adminCheck?.uid === uid)
     : hydrated;
@@ -248,7 +265,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (!isFirebaseConfigured || !authReady) return;
     const stops = [
       cloud.watchEvents(
-        isAdmin,
+        uid,
         (events) => {
           setState((prev) => ({ ...prev, events }));
           setHydrated(true);
@@ -261,26 +278,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     ];
     if (uid) {
       stops.push(
-        cloud.watchBookings(
-          uid,
-          isAdmin,
-          (bookings) => setState((prev) => ({ ...prev, bookings })),
-          report
-        )
-      );
-    }
-    if (isAdmin) {
-      stops.push(
-        cloud.watchExpenses((expenses) => setState((prev) => ({ ...prev, expenses })), report)
+        cloud.watchBookings(uid, (bookings) => setState((prev) => ({ ...prev, bookings })), report),
+        cloud.watchExpenses(uid, (expenses) => setState((prev) => ({ ...prev, expenses })), report)
       );
     }
     return () => stops.forEach((stop) => stop());
-  }, [authReady, uid, isAdmin, report]);
+  }, [authReady, uid, report]);
 
   // The database rules are the real protection; this stops the screen acting as if it worked.
-  const assertAdmin = useCallback(() => {
-    if (!isAdmin) throw new Error('Only an admin can do this.');
-  }, [isAdmin]);
+  // Pass a workshop id to also require that it belongs to this Admin.
+  const assertAdmin = useCallback(
+    (eventId?: string) => {
+      if (!isAdmin) throw new Error('Only an Admin can do this.');
+      if (eventId && state.events.find((e) => e.id === eventId)?.hostId !== uid) {
+        throw new Error('You can only change your own workshops.');
+      }
+    },
+    [isAdmin, state.events, uid]
+  );
 
   const commit = useCallback((updater: (prev: PersistedState) => PersistedState) => {
     setState((prev) => {
@@ -297,8 +312,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const address = email.trim().toLowerCase();
       const isDemoAdmin = address === DEMO_ADMIN_EMAIL;
       const user: UserProfile = {
-        id: isDemoAdmin ? 'demo-admin' : `usr-${address}`,
-        name: isDemoAdmin ? 'Studio Admin' : address.split('@')[0] || 'Maker',
+        id: isDemoAdmin ? DEMO_ADMIN_ID : `usr-${address}`,
+        name: isDemoAdmin ? 'Maya Lin' : address.split('@')[0] || 'Maker',
         email: address,
         role: 'attendee',
         createdAt: new Date().toISOString(),
@@ -322,6 +337,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       commit((prev) => ({ ...prev, currentUser: user }));
     },
     [commit]
+  );
+
+  const becomeAdmin = useCallback(
+    async (studioName: string) => {
+      const name = studioName.trim().slice(0, 60);
+      if (!uid || !name) throw new Error('Enter a studio name.');
+      if (isFirebaseConfigured) return cloud.becomeAdmin(uid, name);
+      commit((prev) => ({ ...prev, adminStudios: { ...prev.adminStudios, [uid]: name } }));
+    },
+    [commit, uid]
   );
 
   const toggleSaved = useCallback(
@@ -451,7 +476,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const updateEvent = useCallback(
     (id: string, patch: Partial<WorkshopEvent>) => {
-      assertAdmin();
+      assertAdmin(id);
       if (isFirebaseConfigured) {
         cloud.patchEvent(id, patch).catch(report);
         return;
@@ -484,7 +509,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const editEvent = useCallback(
     async (id: string, patch: Partial<WorkshopEvent>, photos: EventMedia[] | null) => {
-      assertAdmin();
+      assertAdmin(id);
       const target = state.events.find((e) => e.id === id);
       if (!target) throw new Error('This workshop no longer exists.');
       const next: Partial<WorkshopEvent> = { ...patch };
@@ -533,7 +558,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const deleteEvent = useCallback(
     async (id: string) => {
-      assertAdmin();
+      assertAdmin(id);
       const target = state.events.find((e) => e.id === id);
       if (!target) return;
       if (isFirebaseConfigured) {
@@ -556,7 +581,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const addPostEventRecap = useCallback(
     async (eventId: string, summary: string, photos: EventMedia[]) => {
-      assertAdmin();
+      assertAdmin(eventId);
       const target = state.events.find((e) => e.id === eventId);
       if (!target) throw new Error('This workshop no longer exists.');
       if (isFirebaseConfigured) {
@@ -763,8 +788,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         categories: state.categories,
         expenses: state.expenses,
         alerts: state.alerts,
-        currentUser: state.currentUser,
+        currentUser,
         isAdmin,
+        becomeAdmin,
         accessReady,
         savedIds,
         toggleSaved,

@@ -7,7 +7,7 @@ import { useAppStore } from '@/lib/store';
 import { WorkshopCard } from '@/components/workshops/WorkshopCard';
 import { PastEventsSection } from '@/components/workshops/PastEventsSection';
 import { Footer } from '@/components/layout/Footer';
-import { BrowseByCraft, Faq, FeaturedStudio, HowItWorks } from '@/components/home/HomeSections';
+import { BrowseByCraft, Faq, HowItWorks } from '@/components/home/HomeSections';
 
 export default function HomePage() {
   const { events } = useAppStore();
@@ -105,7 +105,6 @@ export default function HomePage() {
       </section>
 
       <HowItWorks />
-      <FeaturedStudio upcoming={upcomingEvents} />
 
       {/* Bottom Expired / Past Events Showcase */}
       <PastEventsSection events={pastEvents} />

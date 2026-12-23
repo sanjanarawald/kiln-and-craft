@@ -52,11 +52,8 @@ export function Navbar() {
           >
             Discover
           </Link>
-          <Link href="/#how-it-works" className={navLinkClass(false)}>
-            How it works
-          </Link>
-          <Link href="/saved" className={navLinkClass(pathname === '/saved')}>
-            Saved
+          <Link href="/calendar" className={navLinkClass(pathname === '/calendar')}>
+            Calendar
           </Link>
         </nav>
 
@@ -98,10 +95,10 @@ export function Navbar() {
                     </p>
                   </div>
                 )}
-                {isAdmin && (
+                {currentUser && (
                   <Link href="/admin" onClick={() => setMenuOpen(false)} className={menuItemClass}>
                     <LayoutDashboard className="h-3.5 w-3.5" />
-                    Admin Panel
+                    {isAdmin ? 'Admin Panel' : 'Become an Admin'}
                   </Link>
                 )}
                 <Link href="/saved" onClick={() => setMenuOpen(false)} className={menuItemClass}>

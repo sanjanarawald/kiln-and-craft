@@ -91,17 +91,20 @@ export async function logIn(email: string, password: string) {
 
 export const logOut = () => signOut(services().auth);
 
-// Admins are added by hand in the Firebase console, so nobody can promote themselves.
-export function watchAdmin(uid: string, onData: (isAdmin: boolean) => void) {
+// An account is an Admin once it has a record here. null means it has none.
+export function watchAdmin(uid: string, onData: (studioName: string | null) => void) {
   return onSnapshot(
     doc(services().db, 'admins', uid),
-    (snap) => onData(snap.exists()),
+    (snap) => onData(snap.exists() ? String(snap.data().studioName ?? '') : null),
     (e) => {
       console.error(e);
-      onData(false);
+      onData(null);
     }
   );
 }
+
+export const becomeAdmin = (uid: string, studioName: string) =>
+  setDoc(doc(services().db, 'admins', uid), { studioName, createdAt: new Date().toISOString() });
 
 /* ---------- Saved workshops ---------- */
 
@@ -148,39 +151,41 @@ function watchMerged<T extends { id: string }>(
   return () => stops.forEach((stop) => stop());
 }
 
-// Visitors get the public workshops. Admins get all of them.
+// Everyone gets the public workshops, plus any of their own.
 export function watchEvents(
-  isAdmin: boolean,
+  uid: string | undefined,
   onData: (events: WorkshopEvent[]) => void,
   onError: (e: Error) => void
 ) {
   const events = collection(services().db, 'events');
-  const visible = isAdmin
-    ? query(events)
-    : query(events, where('status', 'in', ['published', 'sold_out', 'expired']));
-  return watchMerged<WorkshopEvent>([visible], onData, onError);
+  const queries: Query[] = [
+    query(events, where('status', 'in', ['published', 'sold_out', 'expired'])),
+  ];
+  if (uid) queries.push(query(events, where('hostId', '==', uid)));
+  return watchMerged<WorkshopEvent>(queries, onData, onError);
 }
 
+// Bookings the person made, and bookings on their own workshops.
 export function watchBookings(
   uid: string,
-  isAdmin: boolean,
   onData: (bookings: Booking[]) => void,
   onError: (e: Error) => void
 ) {
   const bookings = collection(services().db, 'bookings');
   return watchMerged<Booking>(
-    [isAdmin ? query(bookings) : query(bookings, where('userId', '==', uid))],
+    [query(bookings, where('userId', '==', uid)), query(bookings, where('hostId', '==', uid))],
     (items) => onData(items.sort((a, b) => b.createdAt.localeCompare(a.createdAt))),
     onError
   );
 }
 
 export function watchExpenses(
+  uid: string,
   onData: (expenses: Expense[]) => void,
   onError: (e: Error) => void
 ) {
   const expenses = collection(services().db, 'expenses');
-  return watchMerged<Expense>([query(expenses)], onData, onError);
+  return watchMerged<Expense>([query(expenses, where('hostId', '==', uid))], onData, onError);
 }
 
 /* ---------- Workshops and photos ---------- */
@@ -212,7 +217,7 @@ export async function fetchPhotos(photoSetId: string): Promise<EventMedia[]> {
     .map(({ url, alt }) => ({ url, alt }));
 }
 
-// Saves a host's edits without touching the seats people have already booked.
+// Saves an Admin's edits without touching the seats people have already booked.
 export async function updateEventDetails(
   event: WorkshopEvent,
   patch: Partial<WorkshopEvent>,

@@ -382,10 +382,10 @@ export default function EventDetailPage() {
               </div>
             )}
 
-            {/* Hosted By Card — matches Design Page 3 */}
+            {/* Admin Card — matches Design Page 3 */}
             <div className="mt-9 border-t border-blush-border pt-7">
               <h2 className="font-sans text-[15px] font-semibold text-ink">
-                Hosted by
+                Your Admin
               </h2>
               <div className="mt-4 flex items-center gap-4 rounded-2xl border border-blush-border bg-blush p-4 sm:p-5">
                 <div className="h-14 w-14 shrink-0 overflow-hidden rounded-full border border-white bg-white shadow-sm">

@@ -11,8 +11,8 @@ export default function SavedPage() {
   const saved = events.filter((e) => savedIds.includes(e.id));
 
   return (
-    <div className="min-h-screen bg-blush/45">
-      <div className="mx-auto max-w-[1060px] px-5 pb-20 pt-10 sm:px-8">
+    <div className="flex min-h-[calc(100svh-79px)] flex-col bg-blush/45">
+      <div className="mx-auto w-full max-w-[1060px] flex-1 px-5 pb-20 pt-10 sm:px-8">
         <h1 className="font-serif text-[34px] font-semibold tracking-tight text-ink">
           Saved workshops
         </h1>
@@ -46,7 +46,7 @@ export default function SavedPage() {
         )}
       </div>
 
-      <Footer />
+      <Footer compact />
     </div>
   );
 }

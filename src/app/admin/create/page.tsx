@@ -100,7 +100,7 @@ function WorkshopLoader() {
   const nextId = params.get('next');
   const sourceId = editId ?? nextId;
   const mode: Mode = editId ? 'edit' : nextId ? 'next' : 'create';
-  const { events, hydrated } = useAppStore();
+  const { events, hydrated, currentUser } = useAppStore();
   const source = sourceId ? events.find((e) => e.id === sourceId) : undefined;
   const photoSetId = source?.photoSetId;
 
@@ -118,7 +118,9 @@ function WorkshopLoader() {
   }, [photoSetId]);
 
   if (!hydrated) return loading;
-  if (sourceId && !source) return <Notice text="This workshop no longer exists." />;
+  if (sourceId && source?.hostId !== currentUser?.id) {
+    return <Notice text="This workshop is not available to change from your account." />;
+  }
   if (loadError) return <Notice text="Could not load the photos. Please try again." />;
   if (photoSetId && stored?.id !== photoSetId) return loading;
 
@@ -379,7 +381,7 @@ function WorkshopForm({
   }
 
   const heading =
-    mode === 'edit' ? 'Edit workshop' : mode === 'next' ? 'Run the next edition' : 'Host a studio workshop';
+    mode === 'edit' ? 'Edit workshop' : mode === 'next' ? 'Run the next edition' : 'Create a workshop';
   const intro =
     mode === 'edit'
       ? 'Change any detail and save. Bookings already made are kept.'
@@ -390,8 +392,8 @@ function WorkshopForm({
     mode === 'edit' ? 'Save changes' : mode === 'next' ? 'Publish next edition' : 'Publish workshop';
 
   return (
-    <div className="min-h-screen bg-white">
-      <div className="mx-auto max-w-[1060px] px-5 pb-20 pt-10 sm:px-8 sm:pt-12">
+    <div className="flex min-h-[calc(100svh-79px)] flex-col bg-white">
+      <div className="mx-auto w-full max-w-[1060px] flex-1 px-5 pb-20 pt-10 sm:px-8 sm:pt-12">
         <Link
           href="/admin?tab=events"
           className="mb-4 inline-block text-[12.5px] font-medium text-ink-body hover:text-kiln"
@@ -774,7 +776,7 @@ function WorkshopForm({
         </div>
       </div>
 
-      <Footer />
+      <Footer compact />
     </div>
   );
 }

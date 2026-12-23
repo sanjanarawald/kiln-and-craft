@@ -7,14 +7,15 @@ Built with Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS and Fireb
 
 | Route | What it does |
 |---|---|
-| `/` | Home: browse by craft, upcoming sessions, how booking works, featured studio, FAQ |
+| `/` | Home: browse by craft, upcoming sessions, how booking works, FAQ |
 | `/discover` | Search and filter workshops |
+| `/calendar` | Workshops by month and day |
 | `/events/[slug]` | Workshop details, photos, saving and booking |
 | `/saved` | Your saved workshops |
 | `/bookings` | Your reservations |
 | `/auth` | Sign up and sign in |
-| `/admin` | Admins only: analytics, workshops, attendees (CSV export), returning customers, expenses |
-| `/admin/create` | Admins only: publish a workshop, edit it (`?edit=id`) or run the next edition (`?next=id`) |
+| `/admin` | An Admin's own analytics, workshops, attendees (CSV export), returning customers, expenses |
+| `/admin/create` | Admins: publish a workshop, edit it (`?edit=id`) or run the next edition (`?next=id`) |
 
 ## Getting started
 
@@ -48,19 +49,13 @@ Firebase Storage is not used. Photos are resized in the browser and saved in Fir
 
 ## Admins
 
-Only admins can open `/admin` or change workshops. `firestore.rules` enforces this in the database.
+An **Admin** is someone who runs workshops. Everyone signs up as a regular user. Choosing
+**Become an Admin** in the profile menu and entering a studio name makes the account an Admin
+straight away. Each Admin sees and changes only their own workshops, bookings and expenses,
+which `firestore.rules` enforces. Publish the rules (see above) before this works.
 
-To make someone an admin:
-
-1. They sign up in the app as usual.
-2. In the Firebase console, copy their **User UID** from Authentication → Users.
-3. In Firestore Database, create a collection named `admins` with a document whose ID is that UID.
-   Any field will do, for example `addedBy: "console"`.
-
-Delete the document to remove access. The app itself cannot write to `admins`.
-Publish the rules (see above) before this works.
-
-In demo mode, use the **Use the demo admin** button on `/admin`.
+This is stored as `admins/{uid}`. To remove someone's Admin access, delete that document in the
+Firebase console. In demo mode, **Use the demo admin** on `/admin` opens the sample studio.
 
 ## Scripts
 

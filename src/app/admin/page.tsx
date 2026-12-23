@@ -45,6 +45,7 @@ export default function AdminPanelPage() {
     events,
     bookings,
     expenses,
+    currentUser,
     updateEvent,
     deleteEvent,
     addPostEventRecap,
@@ -82,9 +83,11 @@ export default function AdminPanelPage() {
   const [recapPhotos, setRecapPhotos] = useState<string[]>([]);
   const [recapCaption, setRecapCaption] = useState('');
 
-  const hostEvents = events;
-  const hostBookings = bookings;
-  const hostExpenses = expenses;
+  // Each Admin sees only their own workshops and what belongs to them.
+  const uid = currentUser?.id;
+  const hostEvents = useMemo(() => events.filter((e) => e.hostId === uid), [events, uid]);
+  const hostBookings = useMemo(() => bookings.filter((b) => b.hostId === uid), [bookings, uid]);
+  const hostExpenses = useMemo(() => expenses.filter((e) => e.hostId === uid), [expenses, uid]);
 
   const activeBookings = useMemo(
     () => hostBookings.filter((b) => b.status !== 'cancelled'),
@@ -315,13 +318,13 @@ export default function AdminPanelPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-blush/45">
-      <div className="mx-auto max-w-[1060px] px-5 pb-20 pt-10 sm:px-8">
+    <div className="flex min-h-[calc(100svh-79px)] flex-col bg-blush/45">
+      <div className="mx-auto w-full max-w-[1060px] flex-1 px-5 pb-20 pt-10 sm:px-8">
         {/* Header */}
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
             <p className="font-mono text-[10.5px] uppercase tracking-[0.08em] text-ink-muted">
-              Admin Panel · All studios
+              Admin Panel · {currentUser?.studioName ?? 'Your studio'}
             </p>
             <h1 className="mt-1 font-serif text-[34px] font-semibold tracking-tight text-ink sm:text-[38px]">
               Studio performance
@@ -329,7 +332,7 @@ export default function AdminPanelPage() {
           </div>
           <Link href="/admin/create" className="kc-btn-primary gap-1.5 self-start sm:self-auto">
             <Plus className="h-4 w-4" />
-            Host new workshop
+            New workshop
           </Link>
         </div>
 
@@ -467,7 +470,7 @@ export default function AdminPanelPage() {
                 New vs. Returning
               </h2>
               <p className="mt-0.5 text-[12.5px] text-ink-muted">
-                Unique makers who booked 2+ sessions with these studios.
+                Unique makers who booked 2+ sessions with your studio.
               </p>
               <div className="mt-4 h-[210px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
@@ -1026,7 +1029,7 @@ export default function AdminPanelPage() {
         </div>
       )}
 
-      <Footer />
+      <Footer compact />
     </div>
   );
 }

@@ -324,7 +324,7 @@ export default function AdminPanelPage() {
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
             <p className="font-mono text-[10.5px] uppercase tracking-[0.08em] text-ink-muted">
-              Admin Panel · {currentUser?.studioName ?? 'Your studio'}
+              Admin Panel · {currentUser?.name}
             </p>
             <h1 className="mt-1 font-serif text-[34px] font-semibold tracking-tight text-ink sm:text-[38px]">
               Studio performance

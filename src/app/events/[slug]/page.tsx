@@ -72,7 +72,7 @@ export default function EventDetailPage() {
     setFromHost(new URLSearchParams(window.location.search).get('from') === 'admin');
   }, []);
   const backHref = fromHost ? '/admin?tab=events' : '/discover';
-  const backLabel = fromHost ? 'Back to Admin Panel' : 'Back to Discover';
+  const backLabel = fromHost ? 'Back to your workshops' : 'Back to Discover';
 
   // Sign-in can finish after the page has loaded.
   useEffect(() => {

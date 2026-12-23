@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useState, useCallback, useMemo } from 'react';
+import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { isFirebaseConfigured } from './firebase';
 import * as cloud from './cloud';
 import {
@@ -40,7 +40,7 @@ interface PersistedState {
   alerts: SeriesAlert[];
   currentUser: UserProfile | null;
   saved?: Record<string, string[]>; // demo mode: saved workshop ids for each user
-  adminStudios?: Record<string, string>; // demo mode: studio name of each Admin
+  adminIds?: string[]; // demo mode: accounts that signed up as an Admin
 }
 
 export interface CreateEventInput {
@@ -93,8 +93,10 @@ interface AppContextValue {
   alerts: SeriesAlert[];
   currentUser: UserProfile | null;
 
-  isAdmin: boolean; // runs their own workshops
-  becomeAdmin: (studioName: string) => Promise<void>;
+  isAdmin: boolean; // has signed up as an Admin
+  adminUnlocked: boolean; // has entered their password on /admin since the page loaded
+  signUpAdmin: (email: string, password: string) => Promise<void>;
+  signInAdmin: (email: string, password: string) => Promise<void>;
   accessReady: boolean; // false while we are still finding out who this is
   savedIds: string[];
   toggleSaved: (eventId: string) => void;
@@ -172,10 +174,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
   const [authReady, setAuthReady] = useState(false);
   const [syncError, setSyncError] = useState('');
-  const [adminCheck, setAdminCheck] = useState<{ uid: string; studio: string | null } | null>(
-    null
-  );
   const [liveSaved, setLiveSaved] = useState<string[]>([]);
+  const [adminCheck, setAdminCheck] = useState<{ uid: string; value: boolean } | null>(null);
+  // Deliberately not saved anywhere, so opening /admin afresh asks for the password again.
+  const [unlockedUid, setUnlockedUid] = useState<string | null>(null);
 
   const report = useCallback((e: unknown) => {
     console.error(e);
@@ -200,7 +202,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           hosts: Array.isArray(parsed.hosts) && parsed.hosts.length > 0 ? parsed.hosts : SEED_HOSTS,
           alerts: Array.isArray(parsed.alerts) ? parsed.alerts : [],
           saved: parsed.saved ?? {},
-          adminStudios: parsed.adminStudios ?? {},
+          adminIds: parsed.adminIds ?? [],
           // Sessions saved before the admin role was removed are signed out.
           currentUser:
             (parsed.currentUser?.role as string) === 'admin' ? null : parsed.currentUser ?? null,
@@ -232,30 +234,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const uid = state.currentUser?.id;
   useEffect(() => {
-    setAdminCheck(null);
     setLiveSaved([]);
+    setAdminCheck(null);
     if (!isFirebaseConfigured || !uid) return;
     const stops = [
-      cloud.watchAdmin(uid, (studio) => setAdminCheck({ uid, studio })),
+      cloud.watchAdmin(uid, (value) => setAdminCheck({ uid, value })),
       cloud.watchSaved(uid, setLiveSaved, report),
     ];
     return () => stops.forEach((stop) => stop());
   }, [uid, report]);
 
-  // The demo account with sample workshops is always an Admin.
-  const studio = isFirebaseConfigured
-    ? (adminCheck && adminCheck.uid === uid ? adminCheck.studio : null)
-    : uid === DEMO_ADMIN_ID
-      ? 'Hearthstone Clay Studio'
-      : ((uid && state.adminStudios?.[uid]) ?? null);
-  const isAdmin = typeof studio === 'string';
-  const currentUser = useMemo(
-    () =>
-      state.currentUser && studio
-        ? { ...state.currentUser, studioName: studio }
-        : state.currentUser,
-    [state.currentUser, studio]
-  );
+  const currentUser = state.currentUser;
+  const isAdmin = isFirebaseConfigured
+    ? Boolean(uid) && adminCheck?.uid === uid && adminCheck?.value === true
+    : uid === DEMO_ADMIN_ID || Boolean(uid && state.adminIds?.includes(uid));
   const accessReady = isFirebaseConfigured
     ? authReady && (!uid || adminCheck?.uid === uid)
     : hydrated;
@@ -316,6 +308,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         name: isDemoAdmin ? 'Maya Lin' : address.split('@')[0] || 'Maker',
         email: address,
         role: 'attendee',
+        studioName: isDemoAdmin ? 'Hearthstone Clay Studio' : undefined,
         createdAt: new Date().toISOString(),
       };
       commit((prev) => ({ ...prev, currentUser: user }));
@@ -339,14 +332,36 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [commit]
   );
 
-  const becomeAdmin = useCallback(
-    async (studioName: string) => {
-      const name = studioName.trim().slice(0, 60);
-      if (!uid || !name) throw new Error('Enter a studio name.');
-      if (isFirebaseConfigured) return cloud.becomeAdmin(uid, name);
-      commit((prev) => ({ ...prev, adminStudios: { ...prev.adminStudios, [uid]: name } }));
+  const signUpAdmin = useCallback(
+    async (email: string, password: string) => {
+      if (isFirebaseConfigured) {
+        setUnlockedUid(await cloud.signUpAdmin(email, password));
+        return;
+      }
+      await signIn(email, password);
+      const address = email.trim().toLowerCase();
+      const id = address === DEMO_ADMIN_EMAIL ? DEMO_ADMIN_ID : `usr-${address}`;
+      commit((prev) => ({ ...prev, adminIds: [...new Set([...(prev.adminIds ?? []), id])] }));
+      setUnlockedUid(id);
     },
-    [commit, uid]
+    [commit, signIn]
+  );
+
+  const signInAdmin = useCallback(
+    async (email: string, password: string) => {
+      if (isFirebaseConfigured) {
+        setUnlockedUid(await cloud.signInAdmin(email, password));
+        return;
+      }
+      await signIn(email, password);
+      const address = email.trim().toLowerCase();
+      const id = address === DEMO_ADMIN_EMAIL ? DEMO_ADMIN_ID : `usr-${address}`;
+      if (id !== DEMO_ADMIN_ID && !state.adminIds?.includes(id)) {
+        throw Object.assign(new Error('Not an Admin'), { code: 'kc/not-admin' });
+      }
+      setUnlockedUid(id);
+    },
+    [signIn, state.adminIds]
   );
 
   const toggleSaved = useCallback(
@@ -367,6 +382,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
 
   const signOut = useCallback(() => {
+    setUnlockedUid(null);
     if (isFirebaseConfigured) {
       cloud.logOut().catch(report);
       return;
@@ -790,7 +806,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         alerts: state.alerts,
         currentUser,
         isAdmin,
-        becomeAdmin,
+        adminUnlocked: Boolean(uid) && unlockedUid === uid,
+        signUpAdmin,
+        signInAdmin,
         accessReady,
         savedIds,
         toggleSaved,

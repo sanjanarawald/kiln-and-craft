@@ -49,13 +49,15 @@ Firebase Storage is not used. Photos are resized in the browser and saved in Fir
 
 ## Admins
 
-An **Admin** is someone who runs workshops. Everyone signs up as a regular user. Choosing
-**Become an Admin** in the profile menu and entering a studio name makes the account an Admin
-straight away. Each Admin sees and changes only their own workshops, bookings and expenses,
-which `firestore.rules` enforces. Publish the rules (see above) before this works.
+An **Admin** is someone who runs workshops. Visiting `/admin` shows **Sign up as an Admin**, with
+**Sign in instead** below it; both take only an email and password. The panel opens after either
+one, and asks again whenever `/admin` is opened afresh or reloaded, even for an account already
+signed in to the site. Each Admin sees and changes only their own workshops, bookings and
+expenses, which `firestore.rules` enforces. Publish the rules (see above) before this works.
+Nothing on the public site links to `/admin`.
 
 This is stored as `admins/{uid}`. To remove someone's Admin access, delete that document in the
-Firebase console. In demo mode, **Use the demo admin** on `/admin` opens the sample studio.
+Firebase console. In demo mode, signing up with `admin@kilnandcraft.demo` and any password opens the sample studio.
 
 ## Scripts
 

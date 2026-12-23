@@ -8,7 +8,7 @@ const titleClass = 'font-mono text-[10.5px] uppercase tracking-[0.08em] text-ink
 
 // Account pages use the compact form, so the footer does not crowd out a short list.
 export function Footer({ compact = false }: { compact?: boolean }) {
-  const { categories, currentUser, isAdmin } = useAppStore();
+  const { categories, currentUser } = useAppStore();
 
   const explore = [
     { href: '/discover', label: 'All workshops' },
@@ -17,7 +17,6 @@ export function Footer({ compact = false }: { compact?: boolean }) {
   const account = currentUser
     ? [
         { href: '/bookings', label: 'My Bookings' },
-        { href: '/admin', label: isAdmin ? 'Admin Panel' : 'Become an Admin' },
       ]
     : [
         { href: '/auth?mode=signin', label: 'Sign in' },

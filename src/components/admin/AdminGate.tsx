@@ -3,13 +3,12 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { ShieldCheck } from 'lucide-react';
-import { DEMO_ADMIN_EMAIL, useAppStore } from '@/lib/store';
+import { useAppStore } from '@/lib/store';
 
-// Shows the Admin Panel to Admins. Others are asked to sign in, or to become one.
+// The Admin Panel opens only after an Admin enters their email and password here.
 export function AdminGate({ children }: { children: React.ReactNode }) {
-  const { currentUser, isAdmin, accessReady, signIn, becomeAdmin, isLiveFirebase } =
-    useAppStore();
-  const [studioName, setStudioName] = useState('');
+  const { isAdmin, adminUnlocked, accessReady, signUpAdmin, signInAdmin } = useAppStore();
+  const [signingIn, setSigningIn] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -18,139 +17,107 @@ export function AdminGate({ children }: { children: React.ReactNode }) {
   if (!accessReady) {
     return <div className="min-h-screen p-24 text-center text-ink-muted">Checking access…</div>;
   }
-  if (isAdmin) return <>{children}</>;
+  if (isAdmin && adminUnlocked) return <>{children}</>;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError('');
     setBusy(true);
     try {
-      await signIn(email, password);
-    } catch {
-      setError('Email or password is incorrect.');
+      await (signingIn ? signInAdmin : signUpAdmin)(email.trim(), password);
+      setEmail('');
+    } catch (err) {
+      console.error(err);
+      const code = (err as { code?: string }).code ?? '';
+      setError(
+        code === 'auth/invalid-credential' || code === 'auth/wrong-password'
+          ? 'Email or password is incorrect.'
+          : code === 'kc/not-admin'
+            ? 'This account is not an Admin yet. Sign up as an Admin first.'
+            : code === 'auth/weak-password'
+            ? 'Use a password of at least 6 characters.'
+            : code === 'permission-denied'
+              ? 'The database refused this. Its security rules may need publishing.'
+              : 'Something went wrong. Please try again.'
+      );
     }
     setPassword('');
     setBusy(false);
   }
 
-  async function handleBecome(e: React.FormEvent) {
-    e.preventDefault();
-    setError('');
-    setBusy(true);
-    try {
-      await becomeAdmin(studioName);
-    } catch (err) {
-      console.error(err);
-      setError('Could not set up your Admin account. Please try again.');
-    }
-    setBusy(false);
-  }
+  const labelClass = 'mb-1 block text-[12px] font-semibold text-ink';
 
   return (
     <div className="min-h-[calc(100vh-4rem)] bg-blush/55 px-5 py-14 sm:px-8">
       <div className="mx-auto max-w-[440px] rounded-2xl border border-blush-border bg-white p-7 shadow-card sm:p-8">
         <ShieldCheck className="h-7 w-7 text-kiln" />
-        {currentUser ? (
-          <>
-            <h1 className="mt-4 font-serif text-[30px] font-semibold tracking-tight text-ink">
-              Become an Admin
-            </h1>
-            <p className="mt-1 text-[13px] leading-relaxed text-ink-body">
-              Publish your own workshops and manage their bookings. You can still book other
-              studios with this account.
+        <h1 className="mt-4 font-serif text-[30px] font-semibold tracking-tight text-ink">
+          {signingIn ? 'Admin sign in' : 'Sign up as an Admin'}
+        </h1>
+        <p className="mt-1 text-[13px] leading-relaxed text-ink-body">
+          {signingIn
+            ? 'Enter your email and password to open the Admin Panel.'
+            : 'Enter your email and password. You only need to sign up once.'}
+        </p>
+
+        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+          <div>
+            <label htmlFor="admin-email" className={labelClass}>
+              Email
+            </label>
+            <input
+              id="admin-email"
+              type="email"
+              required
+              autoComplete="off"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="kc-input"
+            />
+          </div>
+          <div>
+            <label htmlFor="admin-password" className={labelClass}>
+              Password
+            </label>
+            <input
+              id="admin-password"
+              type="password"
+              required
+              autoComplete="new-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="kc-input"
+            />
+          </div>
+          {error && (
+            <p role="alert" className="text-[12.5px] text-kiln">
+              {error}
             </p>
-            <form onSubmit={handleBecome} className="mt-6 space-y-4">
-              <div>
-                <label htmlFor="studio-name" className="mb-1 block text-[12px] font-semibold text-ink">
-                  Studio name
-                </label>
-                <input
-                  id="studio-name"
-                  type="text"
-                  required
-                  maxLength={60}
-                  value={studioName}
-                  onChange={(e) => setStudioName(e.target.value)}
-                  placeholder="Hearthstone Clay Studio"
-                  className="kc-input"
-                />
-              </div>
-              {error && (
-                <p role="alert" className="text-[12.5px] text-kiln">
-                  {error}
-                </p>
-              )}
-              <button type="submit" disabled={busy} className="kc-btn-primary w-full py-3 font-semibold">
-                Become an Admin
-              </button>
-            </form>
-            <Link href="/" className="mt-4 block text-center text-[12.5px] text-ink-muted hover:text-kiln">
-              Not now
-            </Link>
-          </>
-        ) : (
-          <>
-            <h1 className="mt-4 font-serif text-[30px] font-semibold tracking-tight text-ink">
-              Admin sign in
-            </h1>
-            <p className="mt-1 text-[13px] text-ink-body">
-              Sign in to manage your own workshops.
-            </p>
-            <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-              <div>
-                <label htmlFor="admin-email" className="mb-1 block text-[12px] font-semibold text-ink">
-                  Email
-                </label>
-                <input
-                  id="admin-email"
-                  type="email"
-                  required
-                  autoComplete="username"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="kc-input"
-                />
-              </div>
-              <div>
-                <label htmlFor="admin-password" className="mb-1 block text-[12px] font-semibold text-ink">
-                  Password
-                </label>
-                <input
-                  id="admin-password"
-                  type="password"
-                  required
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="kc-input"
-                />
-              </div>
-              {error && (
-                <p role="alert" className="text-[12.5px] text-kiln">
-                  {error}
-                </p>
-              )}
-              <button type="submit" disabled={busy} className="kc-btn-primary w-full py-3 font-semibold">
-                Sign in
-              </button>
-            </form>
-            <p className="mt-4 text-center text-[12.5px] text-ink-muted">
-              New here?{' '}
-              <Link href="/auth?mode=signup" className="font-medium text-kiln hover:underline">
-                Create an account
-              </Link>
-            </p>
-            {!isLiveFirebase && (
-              <button
-                type="button"
-                onClick={() => signIn(DEMO_ADMIN_EMAIL, '')}
-                className="kc-btn-outline mt-4 w-full"
-              >
-                Use the demo admin
-              </button>
-            )}
-          </>
-        )}
+          )}
+          <button type="submit" disabled={busy} className="kc-btn-primary w-full py-3 font-semibold">
+            {signingIn ? 'Sign in' : 'Sign up as Admin'}
+          </button>
+        </form>
+
+        <p className="mt-4 text-center text-[12.5px] text-ink-muted">
+          {signingIn ? 'New here? ' : 'Already an Admin? '}
+          <button
+            type="button"
+            onClick={() => {
+              setSigningIn(!signingIn);
+              setError('');
+              setPassword('');
+            }}
+            className="font-medium text-kiln hover:underline"
+          >
+            {signingIn ? 'Sign up as Admin' : 'Sign in instead'}
+          </button>
+        </p>
+        <p className="mt-2 text-center text-[12.5px] text-ink-muted">
+          <Link href="/" className="hover:text-kiln">
+            Not now
+          </Link>
+        </p>
       </div>
     </div>
   );

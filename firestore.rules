@@ -10,7 +10,7 @@ service cloud.firestore {
     function path(collection, id) {
       return /databases/$(database)/documents/$(collection)/$(id);
     }
-    // An Admin runs their own workshops. Anyone signed in can become one.
+    // An Admin is an account that signed up as one, and manages only its own workshops.
     function isAdmin() {
       return isSignedIn() && exists(path('admins', request.auth.uid));
     }
@@ -41,11 +41,7 @@ service cloud.firestore {
 
     match /admins/{userId} {
       allow read: if isMe(userId);
-      allow create: if isMe(userId)
-        && request.resource.data.keys().hasOnly(['studioName', 'createdAt'])
-        && request.resource.data.studioName is string
-        && request.resource.data.studioName.size() > 0
-        && request.resource.data.studioName.size() <= 60;
+      allow create: if isMe(userId) && request.resource.data.keys().hasOnly(['createdAt']);
       allow update, delete: if false;
     }
 

@@ -3,12 +3,12 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, useRef, useEffect } from 'react';
-import { Heart, LogIn, LogOut, LayoutDashboard, Ticket, UserRound } from 'lucide-react';
+import { Heart, LogIn, LogOut, Ticket, UserRound } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
 
 export function Navbar() {
   const pathname = usePathname();
-  const { currentUser, isAdmin, signOut, syncError } = useAppStore();
+  const { currentUser, signOut, syncError } = useAppStore();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -94,12 +94,6 @@ export function Navbar() {
                       {currentUser.name}
                     </p>
                   </div>
-                )}
-                {currentUser && (
-                  <Link href="/admin" onClick={() => setMenuOpen(false)} className={menuItemClass}>
-                    <LayoutDashboard className="h-3.5 w-3.5" />
-                    {isAdmin ? 'Admin Panel' : 'Become an Admin'}
-                  </Link>
                 )}
                 <Link href="/saved" onClick={() => setMenuOpen(false)} className={menuItemClass}>
                   <Heart className="h-3.5 w-3.5" />

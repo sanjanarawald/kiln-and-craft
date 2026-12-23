@@ -152,7 +152,8 @@ function WorkshopForm({
   initialPhotos: EventMedia[];
 }) {
   const router = useRouter();
-  const { categories, createEvent, editEvent, currentUser, isLiveFirebase } = useAppStore();
+  const { events, categories, createEvent, editEvent, currentUser, isLiveFirebase } =
+    useAppStore();
   const [publishing, setPublishing] = useState(false);
   const [publishError, setPublishError] = useState('');
 
@@ -200,7 +201,10 @@ function WorkshopForm({
     );
   };
   const [studioName, setStudioName] = useState(
-    source?.hostStudio ?? currentUser?.studioName ?? 'Hearthstone Clay Studio'
+    source?.hostStudio ??
+      events.find((e) => e.hostId === currentUser?.id)?.hostStudio ??
+      currentUser?.studioName ??
+      ''
   );
   const [price, setPrice] = useState(String(source?.price ?? 72));
   const [seats, setSeats] = useState(String(source?.capacity ?? 8));

@@ -10,6 +10,10 @@ service cloud.firestore {
     function path(collection, id) {
       return /databases/$(database)/documents/$(collection)/$(id);
     }
+    // Admins are listed in the admins collection, which only the Firebase console can write.
+    function isAdmin() {
+      return isSignedIn() && exists(path('admins', request.auth.uid));
+    }
     function onlyChanges(fields) {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
     }
@@ -32,6 +36,20 @@ service cloud.firestore {
               && booking.status == 'cancelled' && added == -booking.seats));
     }
 
+    match /admins/{userId} {
+      allow read: if isMe(userId);
+      allow write: if false;
+    }
+
+    // A visitor's saved workshops, visible only to them.
+    match /saved/{userId} {
+      allow read: if isMe(userId);
+      allow write: if isMe(userId)
+        && request.resource.data.keys().hasOnly(['eventIds'])
+        && request.resource.data.eventIds is list
+        && request.resource.data.eventIds.size() <= 200;
+    }
+
     match /users/{userId} {
       allow read: if isMe(userId);
       allow create, update: if isMe(userId)
@@ -40,44 +58,43 @@ service cloud.firestore {
     }
 
     match /events/{eventId} {
-      allow read: if resource.data.status in ['published', 'sold_out', 'expired']
-        || isMe(resource.data.hostId);
-      allow create: if isMe(request.resource.data.hostId)
+      allow read: if resource.data.status in ['published', 'sold_out', 'expired'] || isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.hostId == request.auth.uid
         && request.resource.data.id == eventId
         && request.resource.data.bookedCount == 0;
-      allow update: if (isMe(resource.data.hostId)
-          && request.resource.data.hostId == resource.data.hostId)
+      allow update: if (isAdmin() && request.resource.data.hostId == resource.data.hostId)
         || (isSignedIn() && seatChangeMatchesBooking(eventId));
-      allow delete: if isMe(resource.data.hostId);
+      allow delete: if isAdmin();
     }
 
     match /eventPhotos/{photoId} {
       function validPhoto() {
-        return isMe(request.resource.data.hostId)
+        return isAdmin()
           && photoId == request.resource.data.eventId + '_' + string(request.resource.data.index)
           && request.resource.data.index in [0, 1, 2, 3, 4]
           && request.resource.data.url.matches('data:image/.*')
           && request.resource.data.url.size() < 900000
-          && getAfter(path('events', request.resource.data.eventId)).data.hostId == request.auth.uid;
+          && getAfter(path('events', request.resource.data.eventId)).data.hostId
+            == request.resource.data.hostId;
       }
       allow read: if true;
-      allow create: if validPhoto();
-      allow update: if isMe(resource.data.hostId) && validPhoto();
-      allow delete: if isMe(resource.data.hostId);
+      allow create, update: if validPhoto();
+      allow delete: if isAdmin();
     }
 
     match /recapPhotos/{photoId} {
       allow read: if true;
-      allow create: if isMe(request.resource.data.hostId)
+      allow create: if isAdmin()
         && request.resource.data.url.matches('data:image/.*')
         && request.resource.data.url.size() < 900000
-        && get(path('events', request.resource.data.eventId)).data.hostId == request.auth.uid;
-      allow delete: if isMe(resource.data.hostId);
+        && get(path('events', request.resource.data.eventId)).data.hostId
+          == request.resource.data.hostId;
+      allow delete: if isAdmin();
     }
 
     match /bookings/{bookingId} {
-      allow read: if isSignedIn()
-        && (resource.data.userId == request.auth.uid || resource.data.hostId == request.auth.uid);
+      allow read: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
 
       // Price, host and seat count must agree with the workshop itself.
       allow create: if isMe(request.resource.data.userId)
@@ -93,10 +110,9 @@ service cloud.firestore {
           == request.resource.data.unitPrice * request.resource.data.seats
         && getAfter(path('events', request.resource.data.eventId)).data.lastBookingId == bookingId;
 
-      // Hosts manage status and keep the title and date in step with their edits.
+      // Admins manage status and keep the title and date in step with their edits.
       allow update: if isSignedIn()
-        && ((resource.data.hostId == request.auth.uid
-              && onlyChanges(['status', 'eventTitle', 'eventDateDisplay']))
+        && ((isAdmin() && onlyChanges(['status', 'eventTitle', 'eventDateDisplay']))
           || (resource.data.userId == request.auth.uid
               && onlyChanges(['status'])
               && resource.data.status != 'cancelled'
@@ -105,8 +121,7 @@ service cloud.firestore {
     }
 
     match /expenses/{expenseId} {
-      allow create: if isMe(request.resource.data.hostId);
-      allow read, delete: if isMe(resource.data.hostId);
+      allow read, create, delete: if isAdmin();
     }
 
     match /seriesAlerts/{alertId} {

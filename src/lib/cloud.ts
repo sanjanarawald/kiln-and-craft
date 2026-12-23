@@ -7,6 +7,8 @@ import {
   updateProfile,
 } from 'firebase/auth';
 import {
+  arrayRemove,
+  arrayUnion,
   collection,
   deleteDoc,
   doc,
@@ -28,7 +30,6 @@ import type {
   Expense,
   SeriesAlert,
   UserProfile,
-  UserRole,
   WorkshopEvent,
 } from './types';
 
@@ -70,13 +71,7 @@ export function watchUser(
   };
 }
 
-export async function register(
-  name: string,
-  email: string,
-  password: string,
-  role: UserRole,
-  studioName?: string
-): Promise<UserRole> {
+export async function register(name: string, email: string, password: string) {
   const { auth, db } = services();
   const { user } = await createUserWithEmailAndPassword(auth, email, password);
   await updateProfile(user, { displayName: name });
@@ -84,22 +79,50 @@ export async function register(
     id: user.uid,
     name,
     email,
-    role,
-    studioName: role === 'host' ? studioName || `${name}'s Studio` : undefined,
+    role: 'attendee',
     createdAt: new Date().toISOString(),
   };
   await setDoc(doc(db, 'users', user.uid), profile);
-  return role;
 }
 
-export async function logIn(email: string, password: string): Promise<UserRole> {
-  const { auth, db } = services();
-  const { user } = await signInWithEmailAndPassword(auth, email, password);
-  const snap = await getDoc(doc(db, 'users', user.uid));
-  return (snap.data() as UserProfile | undefined)?.role ?? 'attendee';
+export async function logIn(email: string, password: string) {
+  await signInWithEmailAndPassword(services().auth, email, password);
 }
 
 export const logOut = () => signOut(services().auth);
+
+// Admins are added by hand in the Firebase console, so nobody can promote themselves.
+export function watchAdmin(uid: string, onData: (isAdmin: boolean) => void) {
+  return onSnapshot(
+    doc(services().db, 'admins', uid),
+    (snap) => onData(snap.exists()),
+    (e) => {
+      console.error(e);
+      onData(false);
+    }
+  );
+}
+
+/* ---------- Saved workshops ---------- */
+
+export function watchSaved(
+  uid: string,
+  onData: (eventIds: string[]) => void,
+  onError: (e: Error) => void
+) {
+  return onSnapshot(
+    doc(services().db, 'saved', uid),
+    (snap) => onData((snap.data()?.eventIds as string[] | undefined) ?? []),
+    onError
+  );
+}
+
+export const setSaved = (uid: string, eventId: string, saved: boolean) =>
+  setDoc(
+    doc(services().db, 'saved', uid),
+    { eventIds: saved ? arrayUnion(eventId) : arrayRemove(eventId) },
+    { merge: true }
+  );
 
 /* ---------- Live lists ---------- */
 
@@ -125,39 +148,39 @@ function watchMerged<T extends { id: string }>(
   return () => stops.forEach((stop) => stop());
 }
 
+// Visitors get the public workshops. Admins get all of them.
 export function watchEvents(
-  uid: string | undefined,
+  isAdmin: boolean,
   onData: (events: WorkshopEvent[]) => void,
   onError: (e: Error) => void
 ) {
   const events = collection(services().db, 'events');
-  const queries: Query[] = [
-    query(events, where('status', 'in', ['published', 'sold_out', 'expired'])),
-  ];
-  if (uid) queries.push(query(events, where('hostId', '==', uid)));
-  return watchMerged<WorkshopEvent>(queries, onData, onError);
+  const visible = isAdmin
+    ? query(events)
+    : query(events, where('status', 'in', ['published', 'sold_out', 'expired']));
+  return watchMerged<WorkshopEvent>([visible], onData, onError);
 }
 
 export function watchBookings(
   uid: string,
+  isAdmin: boolean,
   onData: (bookings: Booking[]) => void,
   onError: (e: Error) => void
 ) {
   const bookings = collection(services().db, 'bookings');
   return watchMerged<Booking>(
-    [query(bookings, where('userId', '==', uid)), query(bookings, where('hostId', '==', uid))],
+    [isAdmin ? query(bookings) : query(bookings, where('userId', '==', uid))],
     (items) => onData(items.sort((a, b) => b.createdAt.localeCompare(a.createdAt))),
     onError
   );
 }
 
 export function watchExpenses(
-  uid: string,
   onData: (expenses: Expense[]) => void,
   onError: (e: Error) => void
 ) {
   const expenses = collection(services().db, 'expenses');
-  return watchMerged<Expense>([query(expenses, where('hostId', '==', uid))], onData, onError);
+  return watchMerged<Expense>([query(expenses)], onData, onError);
 }
 
 /* ---------- Workshops and photos ---------- */

@@ -7,13 +7,14 @@ Built with Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS and Fireb
 
 | Route | What it does |
 |---|---|
-| `/` | Home, upcoming sessions and the past-sessions showcase |
+| `/` | Home: browse by craft, upcoming sessions, how booking works, featured studio, FAQ |
 | `/discover` | Search and filter workshops |
-| `/events/[slug]` | Workshop details, photos and booking |
-| `/create` | Publish a workshop, edit it (`?edit=id`) or run the next edition (`?next=id`) |
-| `/host` | Analytics, your workshops, attendees (CSV export), returning customers, expenses |
+| `/events/[slug]` | Workshop details, photos, saving and booking |
+| `/saved` | Your saved workshops |
 | `/bookings` | Your reservations |
 | `/auth` | Sign up and sign in |
+| `/admin` | Admins only: analytics, workshops, attendees (CSV export), returning customers, expenses |
+| `/admin/create` | Admins only: publish a workshop, edit it (`?edit=id`) or run the next edition (`?next=id`) |
 
 ## Getting started
 
@@ -45,6 +46,22 @@ npx firebase-tools deploy --only firestore --project YOUR_PROJECT_ID
 Firebase Storage is not used. Photos are resized in the browser and saved in Firestore.
 `storage.rules` is kept for reference and is not deployed.
 
+## Admins
+
+Only admins can open `/admin` or change workshops. `firestore.rules` enforces this in the database.
+
+To make someone an admin:
+
+1. They sign up in the app as usual.
+2. In the Firebase console, copy their **User UID** from Authentication → Users.
+3. In Firestore Database, create a collection named `admins` with a document whose ID is that UID.
+   Any field will do, for example `addedBy: "console"`.
+
+Delete the document to remove access. The app itself cannot write to `admins`.
+Publish the rules (see above) before this works.
+
+In demo mode, use the **Use the demo admin** button on `/admin`.
+
 ## Scripts
 
 | Command | Purpose |
@@ -69,7 +86,9 @@ Firebase Storage is not used. Photos are resized in the browser and saved in Fir
 public/images/            Artwork and sample photos
 src/app/                  Routes
 src/components/layout/    Navbar and footer
-src/components/workshops/ Workshop card and past-sessions section
+src/components/workshops/ Workshop card, save button and past-sessions section
+src/components/home/      Homepage sections
+src/components/admin/     Admin sign-in gate
 src/lib/                  State, Firebase access, search, formatting, types, sample data
 tests/                    Unit tests
 ```

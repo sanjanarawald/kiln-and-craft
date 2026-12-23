@@ -3,12 +3,12 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, useRef, useEffect } from 'react';
-import { LogOut, LayoutDashboard, Ticket, UserRound } from 'lucide-react';
+import { Heart, LogIn, LogOut, LayoutDashboard, Ticket, UserRound } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
 
 export function Navbar() {
   const pathname = usePathname();
-  const { currentUser, signOut, syncError } = useAppStore();
+  const { currentUser, isAdmin, signOut, syncError } = useAppStore();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -44,9 +44,6 @@ export function Navbar() {
         </Link>
 
         <nav className="order-last col-span-2 flex items-center justify-center gap-6 pb-2 sm:order-none sm:col-span-1 sm:pb-0">
-          <Link href="/create" className={navLinkClass(pathname === '/create')}>
-            Create
-          </Link>
           <Link
             href="/discover"
             className={navLinkClass(
@@ -54,6 +51,12 @@ export function Navbar() {
             )}
           >
             Discover
+          </Link>
+          <Link href="/#how-it-works" className={navLinkClass(false)}>
+            How it works
+          </Link>
+          <Link href="/saved" className={navLinkClass(pathname === '/saved')}>
+            Saved
           </Link>
         </nav>
 
@@ -95,14 +98,26 @@ export function Navbar() {
                     </p>
                   </div>
                 )}
-                <Link href="/host" onClick={() => setMenuOpen(false)} className={menuItemClass}>
-                  <LayoutDashboard className="h-3.5 w-3.5" />
-                  Host Panel
+                {isAdmin && (
+                  <Link href="/admin" onClick={() => setMenuOpen(false)} className={menuItemClass}>
+                    <LayoutDashboard className="h-3.5 w-3.5" />
+                    Admin Panel
+                  </Link>
+                )}
+                <Link href="/saved" onClick={() => setMenuOpen(false)} className={menuItemClass}>
+                  <Heart className="h-3.5 w-3.5" />
+                  Saved workshops
                 </Link>
                 <Link href="/bookings" onClick={() => setMenuOpen(false)} className={menuItemClass}>
                   <Ticket className="h-3.5 w-3.5" />
                   My Bookings
                 </Link>
+                {!currentUser && (
+                  <Link href="/auth" onClick={() => setMenuOpen(false)} className={menuItemClass}>
+                    <LogIn className="h-3.5 w-3.5" />
+                    Sign in
+                  </Link>
+                )}
                 {currentUser && (
                   <button
                     type="button"

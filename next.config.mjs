@@ -12,6 +12,13 @@ const nextConfig = {
   poweredByHeader: false,
   // Photos are served as they are. This also keeps the image optimisation endpoint switched off.
   images: { unoptimized: true },
+  // Old addresses from before the admin panel.
+  async redirects() {
+    return [
+      { source: '/host', destination: '/admin', permanent: false },
+      { source: '/create', destination: '/admin/create', permanent: false },
+    ];
+  },
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];
   },

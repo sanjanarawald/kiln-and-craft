@@ -21,6 +21,7 @@ import { formatCurrency } from '@/lib/format';
 import { getCategories, getSeatsLeft } from '@/lib/search';
 import { NO_PHOTO } from '@/lib/images';
 import { Footer } from '@/components/layout/Footer';
+import { SaveButton } from '@/components/workshops/SaveButton';
 import type { Booking, EventMedia } from '@/lib/types';
 
 export default function EventDetailPage() {
@@ -65,13 +66,13 @@ export default function EventDetailPage() {
     );
   }, [recapKey, recapVersion]);
 
-  // Visitors who came from the Host Panel go back there.
+  // Visitors who came from the Admin Panel go back there.
   const [fromHost, setFromHost] = useState(false);
   useEffect(() => {
-    setFromHost(new URLSearchParams(window.location.search).get('from') === 'host');
+    setFromHost(new URLSearchParams(window.location.search).get('from') === 'admin');
   }, []);
-  const backHref = fromHost ? '/host?tab=events' : '/discover';
-  const backLabel = fromHost ? 'Back to Host Panel' : 'Back to Discover';
+  const backHref = fromHost ? '/admin?tab=events' : '/discover';
+  const backLabel = fromHost ? 'Back to Admin Panel' : 'Back to Discover';
 
   // Sign-in can finish after the page has loaded.
   useEffect(() => {
@@ -190,6 +191,10 @@ export default function EventDetailPage() {
               <h1 className="mt-2 font-serif text-[34px] font-semibold leading-tight tracking-tight text-ink sm:text-[40px]">
                 {event.title}
               </h1>
+
+              <div className="mt-3">
+                <SaveButton eventId={event.id} withLabel />
+              </div>
 
               {/* Criteria Badges */}
               <div className="mt-3 flex flex-wrap items-center gap-2">

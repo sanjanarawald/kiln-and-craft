@@ -22,12 +22,13 @@ import type {
   PreviousEdition,
   SeriesAlert,
   UserProfile,
-  UserRole,
   WorkshopEvent,
 } from './types';
 
 const STORAGE_KEY = 'kiln_and_craft_state_v1';
 const PLATFORM_FEE_RATE = 0.08;
+// Demo mode only. It guards sample data kept in the visitor's own browser.
+export const DEMO_ADMIN_EMAIL = 'admin@kilnandcraft.demo';
 
 interface PersistedState {
   events: WorkshopEvent[];
@@ -37,6 +38,7 @@ interface PersistedState {
   hosts: HostProfileSummary[];
   alerts: SeriesAlert[];
   currentUser: UserProfile | null;
+  saved?: Record<string, string[]>; // demo mode: saved workshop ids for each user
 }
 
 export interface CreateEventInput {
@@ -89,15 +91,14 @@ interface AppContextValue {
   alerts: SeriesAlert[];
   currentUser: UserProfile | null;
 
+  isAdmin: boolean;
+  accessReady: boolean; // false while we are still finding out who this is
+  savedIds: string[];
+  toggleSaved: (eventId: string) => void;
+
   syncError: string;
-  signIn: (email: string, password: string, role?: UserRole, name?: string) => Promise<UserRole>;
-  signUp: (
-    name: string,
-    email: string,
-    password: string,
-    role: UserRole,
-    studioName?: string
-  ) => Promise<UserRole>;
+  signIn: (email: string, password: string) => Promise<void>;
+  signUp: (name: string, email: string, password: string) => Promise<void>;
   signOut: () => void;
 
   createEvent: (input: CreateEventInput) => Promise<WorkshopEvent>;
@@ -149,6 +150,8 @@ async function makeThumbnail(dataUrl: string): Promise<string> {
   return canvas.toDataURL('image/jpeg', 0.7);
 }
 
+const NONE: string[] = [];
+
 const AppContext = createContext<AppContextValue | null>(null);
 
 function saveToStorage(state: PersistedState) {
@@ -166,6 +169,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
   const [authReady, setAuthReady] = useState(false);
   const [syncError, setSyncError] = useState('');
+  const [adminCheck, setAdminCheck] = useState<{ uid: string; value: boolean } | null>(null);
+  const [liveSaved, setLiveSaved] = useState<string[]>([]);
 
   const report = useCallback((e: unknown) => {
     console.error(e);
@@ -189,6 +194,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           expenses: Array.isArray(parsed.expenses) ? parsed.expenses : SEED_EXPENSES,
           hosts: Array.isArray(parsed.hosts) && parsed.hosts.length > 0 ? parsed.hosts : SEED_HOSTS,
           alerts: Array.isArray(parsed.alerts) ? parsed.alerts : [],
+          saved: parsed.saved ?? {},
           // Sessions saved before the admin role was removed are signed out.
           currentUser:
             (parsed.currentUser?.role as string) === 'admin' ? null : parsed.currentUser ?? null,
@@ -205,17 +211,44 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!isFirebaseConfigured) return;
     return cloud.watchUser((user) => {
-      setState((prev) => ({ ...prev, currentUser: user, bookings: [], expenses: [] }));
+      setState((prev) => {
+        const same = prev.currentUser?.id === user?.id;
+        return {
+          ...prev,
+          currentUser: user,
+          bookings: same ? prev.bookings : [],
+          expenses: same ? prev.expenses : [],
+        };
+      });
       setAuthReady(true);
     }, report);
   }, [report]);
 
   const uid = state.currentUser?.id;
   useEffect(() => {
+    setAdminCheck(null);
+    setLiveSaved([]);
+    if (!isFirebaseConfigured || !uid) return;
+    const stops = [
+      cloud.watchAdmin(uid, (value) => setAdminCheck({ uid, value })),
+      cloud.watchSaved(uid, setLiveSaved, report),
+    ];
+    return () => stops.forEach((stop) => stop());
+  }, [uid, report]);
+
+  const isAdmin = isFirebaseConfigured
+    ? Boolean(uid) && adminCheck?.uid === uid && adminCheck?.value === true
+    : state.currentUser?.email.toLowerCase() === DEMO_ADMIN_EMAIL;
+  const accessReady = isFirebaseConfigured
+    ? authReady && (!uid || adminCheck?.uid === uid)
+    : hydrated;
+  const savedIds = isFirebaseConfigured ? liveSaved : (uid && state.saved?.[uid]) || NONE;
+
+  useEffect(() => {
     if (!isFirebaseConfigured || !authReady) return;
     const stops = [
       cloud.watchEvents(
-        uid,
+        isAdmin,
         (events) => {
           setState((prev) => ({ ...prev, events }));
           setHydrated(true);
@@ -228,12 +261,26 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     ];
     if (uid) {
       stops.push(
-        cloud.watchBookings(uid, (bookings) => setState((prev) => ({ ...prev, bookings })), report),
-        cloud.watchExpenses(uid, (expenses) => setState((prev) => ({ ...prev, expenses })), report)
+        cloud.watchBookings(
+          uid,
+          isAdmin,
+          (bookings) => setState((prev) => ({ ...prev, bookings })),
+          report
+        )
+      );
+    }
+    if (isAdmin) {
+      stops.push(
+        cloud.watchExpenses((expenses) => setState((prev) => ({ ...prev, expenses })), report)
       );
     }
     return () => stops.forEach((stop) => stop());
-  }, [authReady, uid, report]);
+  }, [authReady, uid, isAdmin, report]);
+
+  // The database rules are the real protection; this stops the screen acting as if it worked.
+  const assertAdmin = useCallback(() => {
+    if (!isAdmin) throw new Error('Only an admin can do this.');
+  }, [isAdmin]);
 
   const commit = useCallback((updater: (prev: PersistedState) => PersistedState) => {
     setState((prev) => {
@@ -244,75 +291,54 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signIn = useCallback(
-    async (
-      email: string,
-      password: string,
-      requested?: UserRole,
-      name?: string
-    ): Promise<UserRole> => {
-      // Demo mode has no account records, so the Maya address is the host.
-      const role: UserRole =
-        requested ?? (email.toLowerCase().includes('maya') ? 'host' : 'attendee');
+    async (email: string, password: string) => {
       if (isFirebaseConfigured) return cloud.logIn(email, password);
-      const isMaya = email.toLowerCase().includes('maya') || role === 'host';
+      // Demo mode has no account records, so the address decides who this is.
+      const address = email.trim().toLowerCase();
+      const isDemoAdmin = address === DEMO_ADMIN_EMAIL;
       const user: UserProfile = {
-        id: isMaya ? 'host-maya' : `usr-${Date.now()}`,
-        name:
-          name || (isMaya ? 'Maya Lin' : email.split('@')[0] || 'Elena Vance'),
-        email,
-        role,
-        studioName: isMaya ? 'Hearthstone Clay Studio' : undefined,
-        avatarUrl: isMaya ? '/images/host-maya.jpg' : undefined,
+        id: isDemoAdmin ? 'demo-admin' : `usr-${address}`,
+        name: isDemoAdmin ? 'Studio Admin' : address.split('@')[0] || 'Maker',
+        email: address,
+        role: 'attendee',
         createdAt: new Date().toISOString(),
       };
       commit((prev) => ({ ...prev, currentUser: user }));
-      return role;
     },
     [commit]
   );
 
   const signUp = useCallback(
-    async (
-      name: string,
-      email: string,
-      password: string,
-      role: UserRole,
-      studioName?: string
-    ): Promise<UserRole> => {
-      if (isFirebaseConfigured) return cloud.register(name, email, password, role, studioName);
-      const id = role === 'host' ? `host-${Date.now()}` : `usr-${Date.now()}`;
+    async (name: string, email: string, password: string) => {
+      if (isFirebaseConfigured) return cloud.register(name, email, password);
+      const address = email.trim().toLowerCase();
       const user: UserProfile = {
-        id,
+        id: `usr-${address}`,
         name,
-        email,
-        role,
-        studioName: role === 'host' ? studioName || `${name}'s Studio` : undefined,
+        email: address,
+        role: 'attendee',
         createdAt: new Date().toISOString(),
       };
-      commit((prev) => {
-        const nextHosts =
-          role === 'host'
-            ? [
-                {
-                  id,
-                  name,
-                  studioName: studioName || `${name}'s Studio`,
-                  email,
-                  avatarUrl: '/images/host-maya.jpg',
-                  verified: false,
-                  commissionRate: PLATFORM_FEE_RATE,
-                  eventsCount: 0,
-                  totalBookings: 0,
-                  joinedAt: new Date().toISOString(),
-                },
-                ...prev.hosts,
-              ]
-            : prev.hosts;
-        return { ...prev, currentUser: user, hosts: nextHosts };
-      });
-      return role;
+      commit((prev) => ({ ...prev, currentUser: user }));
     },
     [commit]
+  );
+
+  const toggleSaved = useCallback(
+    (eventId: string) => {
+      if (!uid) return;
+      const saved = !savedIds.includes(eventId);
+      if (isFirebaseConfigured) {
+        cloud.setSaved(uid, eventId, saved).catch(report);
+        return;
+      }
+      commit((prev) => {
+        const mine = prev.saved?.[uid] ?? [];
+        const next = saved ? [...mine, eventId] : mine.filter((id) => id !== eventId);
+        return { ...prev, saved: { ...prev.saved, [uid]: next } };
+      });
+    },
+    [commit, report, savedIds, uid]
   );
 
   const signOut = useCallback(() => {
@@ -325,6 +351,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const createEvent = useCallback(
     async (input: CreateEventInput): Promise<WorkshopEvent> => {
+      assertAdmin();
       const id = `evt-${Date.now()}`;
       const baseSlug = slugify(input.title) || 'studio-workshop';
       const slug = `${baseSlug}-${String(Date.now()).slice(-4)}`;
@@ -419,11 +446,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }));
       return newEvent;
     },
-    [commit, state.currentUser]
+    [assertAdmin, commit, state.currentUser]
   );
 
   const updateEvent = useCallback(
     (id: string, patch: Partial<WorkshopEvent>) => {
+      assertAdmin();
       if (isFirebaseConfigured) {
         cloud.patchEvent(id, patch).catch(report);
         return;
@@ -433,7 +461,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         events: prev.events.map((ev) => (ev.id === id ? { ...ev, ...patch } : ev)),
       }));
     },
-    [commit, report]
+    [assertAdmin, commit, report]
   );
 
   const openBookingIds = useCallback(
@@ -456,6 +484,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const editEvent = useCallback(
     async (id: string, patch: Partial<WorkshopEvent>, photos: EventMedia[] | null) => {
+      assertAdmin();
       const target = state.events.find((e) => e.id === id);
       if (!target) throw new Error('This workshop no longer exists.');
       const next: Partial<WorkshopEvent> = { ...patch };
@@ -499,11 +528,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         ),
       }));
     },
-    [assertRoom, commit, openBookingIds, state.events]
+    [assertAdmin, assertRoom, commit, openBookingIds, state.events]
   );
 
   const deleteEvent = useCallback(
     async (id: string) => {
+      assertAdmin();
       const target = state.events.find((e) => e.id === id);
       if (!target) return;
       if (isFirebaseConfigured) {
@@ -521,11 +551,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         ),
       }));
     },
-    [commit, openBookingIds, state.events]
+    [assertAdmin, commit, openBookingIds, state.events]
   );
 
   const addPostEventRecap = useCallback(
     async (eventId: string, summary: string, photos: EventMedia[]) => {
+      assertAdmin();
       const target = state.events.find((e) => e.id === eventId);
       if (!target) throw new Error('This workshop no longer exists.');
       if (isFirebaseConfigured) {
@@ -550,8 +581,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         ),
       }));
     },
-    [assertRoom, commit, state.events]
+    [assertAdmin, assertRoom, commit, state.events]
   );
+
   const bookEvent = useCallback(
     async (input: BookEventInput) => {
       const target = state.events.find((e) => e.id === input.eventId);
@@ -660,6 +692,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const addExpense = useCallback(
     (input: Omit<Expense, 'id' | 'createdAt'>) => {
+      assertAdmin();
       const expense: Expense = {
         ...input,
         id: `exp-${Date.now()}`,
@@ -671,11 +704,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
       commit((prev) => ({ ...prev, expenses: [expense, ...prev.expenses] }));
     },
-    [commit, report]
+    [assertAdmin, commit, report]
   );
 
   const deleteExpense = useCallback(
     (expenseId: string) => {
+      assertAdmin();
       if (isFirebaseConfigured) {
         cloud.removeExpense(expenseId).catch(report);
         return;
@@ -685,7 +719,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         expenses: prev.expenses.filter((e) => e.id !== expenseId),
       }));
     },
-    [commit, report]
+    [assertAdmin, commit, report]
   );
 
   const subscribeSeriesAlert = useCallback(
@@ -730,6 +764,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         expenses: state.expenses,
         alerts: state.alerts,
         currentUser: state.currentUser,
+        isAdmin,
+        accessReady,
+        savedIds,
+        toggleSaved,
         syncError,
         signIn,
         signUp,

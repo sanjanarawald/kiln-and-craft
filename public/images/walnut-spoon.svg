@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <rect width="800" height="600" fill="#F6EFEA"/>
+  <ellipse cx="410" cy="312" rx="225" ry="155" fill="#EDE2D9" opacity="0.6"/>
+  <!-- Curled wood shavings -->
+  <path d="M210 265 C185 245, 215 215, 232 238 C242 250, 224 270, 210 265 Z" fill="none" stroke="#B68A65" stroke-width="7" stroke-linecap="round"/>
+  <path d="M560 365 C592 342, 608 380, 582 396 C562 406, 545 380, 560 365 Z" fill="none" stroke="#C79E7B" stroke-width="6" stroke-linecap="round"/>
+  <path d="M242 405 C215 415, 200 385, 228 370 C248 360, 258 395, 242 405 Z" fill="none" stroke="#A67852" stroke-width="5" stroke-linecap="round"/>
+  <path d="M535 205 C560 190, 578 218, 552 234" fill="none" stroke="#B88E68" stroke-width="5" stroke-linecap="round"/>
+  <!-- Main carved black walnut serving spoon -->
+  <g transform="rotate(-24 390 295)">
+    <path d="M350 280 L595 270 C606 270, 610 284, 598 287 L350 302 Z" fill="#5D3A24"/>
+    <path d="M355 282 L592 272 C599 272, 600 278, 592 279 L355 289 Z" fill="#774D32" opacity="0.7"/>
+    <ellipse cx="290" cy="291" rx="86" ry="52" fill="#4E2F1D"/>
+    <ellipse cx="290" cy="291" rx="68" ry="38" fill="#6F462C"/>
+    <ellipse cx="282" cy="285" rx="52" ry="26" fill="#815538" opacity="0.55"/>
+    <path d="M240 286 C268 274, 305 274, 336 286" fill="none" stroke="#3D2415" stroke-width="2" opacity="0.35"/>
+  </g>
+  <!-- Small tasting spoon -->
+  <g transform="rotate(14 435 375)">
+    <path d="M385 372 L530 370 C538 370, 538 380, 530 381 L385 385 Z" fill="#784F33"/>
+    <ellipse cx="352" cy="378" rx="46" ry="26" fill="#674129"/>
+    <ellipse cx="352" cy="378" rx="34" ry="18" fill="#8A5E40"/>
+  </g>
+  <!-- Sloyd carving knife -->
+  <g transform="rotate(-12 430 198)">
+    <path d="M312 195 L418 189 L425 203 L312 200 Z" fill="#B8BFC2"/>
+    <path d="M312 195 L418 189 L418 195 L312 197 Z" fill="#DCE1E3"/>
+    <rect x="418" y="183" width="118" height="25" rx="12" fill="#8F5D3A"/>
+    <rect x="418" y="183" width="118" height="9" rx="4" fill="#A9744E" opacity="0.6"/>
+  </g>
+</svg>

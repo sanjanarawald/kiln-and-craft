@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <rect width="800" height="600" fill="#F5EBE4"/>
+  <!-- Rustic wooden table planks -->
+  <rect x="0" y="340" width="800" height="260" fill="#DFCEBE"/>
+  <line x1="0" y1="425" x2="800" y2="425" stroke="#CCB8A5" stroke-width="2"/>
+  <line x1="0" y1="515" x2="800" y2="515" stroke="#CCB8A5" stroke-width="2"/>
+  <!-- Botanical sprig -->
+  <path d="M125 360 Q180 315 245 290" fill="none" stroke="#4D6E52" stroke-width="4" stroke-linecap="round"/>
+  <ellipse cx="165" cy="318" rx="16" ry="7" transform="rotate(-38 165 318)" fill="#628568"/>
+  <ellipse cx="198" cy="330" rx="16" ry="7" transform="rotate(15 198 330)" fill="#628568"/>
+  <ellipse cx="222" cy="288" rx="15" ry="6" transform="rotate(-48 222 288)" fill="#4D6E52"/>
+  <!-- Group of finished stoneware vessels -->
+  <!-- Tall vase back left -->
+  <path d="M235 355 L245 225 Q268 205 292 225 L302 355 Z" fill="#597484"/>
+  <path d="M237 315 L300 315 L302 355 L235 355 Z" fill="#AE6848"/>
+  <!-- Large speckled bowl center -->
+  <ellipse cx="420" cy="378" rx="115" ry="52" fill="#E9DFD5"/>
+  <path d="M305 378 C305 445, 535 445, 535 378 Z" fill="#C9825E"/>
+  <path d="M305 378 C312 418, 528 418, 535 378 Z" fill="#5F7988"/>
+  <ellipse cx="420" cy="378" rx="115" ry="24" fill="#EFE6DC"/>
+  <ellipse cx="420" cy="378" rx="100" ry="18" fill="#8C9E8C" opacity="0.55"/>
+  <!-- Mug right -->
+  <rect x="550" y="295" width="90" height="102" rx="14" fill="#46694E"/>
+  <rect x="550" y="362" width="90" height="35" rx="8" fill="#B67150"/>
+  <path d="M640 318 C672 318, 672 368, 640 368" fill="none" stroke="#46694E" stroke-width="11" stroke-linecap="round"/>
+  <!-- Pinch bowl front left -->
+  <path d="M185 415 C185 462, 295 462, 295 415 Z" fill="#EAE0D6"/>
+  <ellipse cx="240" cy="415" rx="55" ry="15" fill="#B67150" opacity="0.3"/>
+  <!-- Speckle texture dots -->
+  <g fill="#3E2A20" opacity="0.22">
+    <circle cx="255" cy="335" r="2.2"/><circle cx="282" cy="342" r="2"/><circle cx="272" cy="322" r="1.8"/>
+    <circle cx="385" cy="418" r="2.4"/><circle cx="445" cy="422" r="2"/><circle cx="412" cy="408" r="2.2"/>
+    <circle cx="578" cy="380" r="2"/><circle cx="614" cy="375" r="2.4"/>
+  </g>
+</svg>

@@ -1,0 +1,117 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isMe(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+    function path(collection, id) {
+      return /databases/$(database)/documents/$(collection)/$(id);
+    }
+    function onlyChanges(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
+    }
+
+    // A signed-in visitor may move the seat count only together with their own booking.
+    function seatChangeMatchesBooking(eventId) {
+      let bookingPath = path('bookings', request.resource.data.lastBookingId);
+      let booking = getAfter(bookingPath).data;
+      let added = request.resource.data.bookedCount - resource.data.bookedCount;
+      return onlyChanges(['bookedCount', 'status', 'lastBookingId'])
+        && resource.data.status in ['published', 'sold_out']
+        && request.resource.data.status ==
+          (request.resource.data.bookedCount >= resource.data.capacity ? 'sold_out' : 'published')
+        && request.resource.data.bookedCount <= resource.data.capacity
+        && request.resource.data.bookedCount >= 0
+        && booking.eventId == eventId
+        && booking.userId == request.auth.uid
+        && ((!exists(bookingPath) && added == booking.seats)
+          || (exists(bookingPath) && get(bookingPath).data.status != 'cancelled'
+              && booking.status == 'cancelled' && added == -booking.seats));
+    }
+
+    match /users/{userId} {
+      allow read: if isMe(userId);
+      allow create, update: if isMe(userId)
+        && request.resource.data.id == userId
+        && request.resource.data.role in ['attendee', 'host'];
+    }
+
+    match /events/{eventId} {
+      allow read: if resource.data.status in ['published', 'sold_out', 'expired']
+        || isMe(resource.data.hostId);
+      allow create: if isMe(request.resource.data.hostId)
+        && request.resource.data.id == eventId
+        && request.resource.data.bookedCount == 0;
+      allow update: if (isMe(resource.data.hostId)
+          && request.resource.data.hostId == resource.data.hostId)
+        || (isSignedIn() && seatChangeMatchesBooking(eventId));
+      allow delete: if isMe(resource.data.hostId);
+    }
+
+    match /eventPhotos/{photoId} {
+      function validPhoto() {
+        return isMe(request.resource.data.hostId)
+          && photoId == request.resource.data.eventId + '_' + string(request.resource.data.index)
+          && request.resource.data.index in [0, 1, 2, 3, 4]
+          && request.resource.data.url.matches('data:image/.*')
+          && request.resource.data.url.size() < 900000
+          && getAfter(path('events', request.resource.data.eventId)).data.hostId == request.auth.uid;
+      }
+      allow read: if true;
+      allow create: if validPhoto();
+      allow update: if isMe(resource.data.hostId) && validPhoto();
+      allow delete: if isMe(resource.data.hostId);
+    }
+
+    match /recapPhotos/{photoId} {
+      allow read: if true;
+      allow create: if isMe(request.resource.data.hostId)
+        && request.resource.data.url.matches('data:image/.*')
+        && request.resource.data.url.size() < 900000
+        && get(path('events', request.resource.data.eventId)).data.hostId == request.auth.uid;
+      allow delete: if isMe(resource.data.hostId);
+    }
+
+    match /bookings/{bookingId} {
+      allow read: if isSignedIn()
+        && (resource.data.userId == request.auth.uid || resource.data.hostId == request.auth.uid);
+
+      // Price, host and seat count must agree with the workshop itself.
+      allow create: if isMe(request.resource.data.userId)
+        && request.resource.data.id == bookingId
+        && request.resource.data.status == 'confirmed'
+        && request.resource.data.seats is int
+        && request.resource.data.seats > 0
+        && request.resource.data.hostId
+          == get(path('events', request.resource.data.eventId)).data.hostId
+        && request.resource.data.unitPrice
+          == get(path('events', request.resource.data.eventId)).data.price
+        && request.resource.data.totalAmount
+          == request.resource.data.unitPrice * request.resource.data.seats
+        && getAfter(path('events', request.resource.data.eventId)).data.lastBookingId == bookingId;
+
+      // Hosts manage status and keep the title and date in step with their edits.
+      allow update: if isSignedIn()
+        && ((resource.data.hostId == request.auth.uid
+              && onlyChanges(['status', 'eventTitle', 'eventDateDisplay']))
+          || (resource.data.userId == request.auth.uid
+              && onlyChanges(['status'])
+              && resource.data.status != 'cancelled'
+              && request.resource.data.status == 'cancelled'
+              && getAfter(path('events', resource.data.eventId)).data.lastBookingId == bookingId));
+    }
+
+    match /expenses/{expenseId} {
+      allow create: if isMe(request.resource.data.hostId);
+      allow read, delete: if isMe(resource.data.hostId);
+    }
+
+    match /seriesAlerts/{alertId} {
+      allow create: if request.resource.data.email is string
+        && request.resource.data.email.size() < 200;
+    }
+  }
+}

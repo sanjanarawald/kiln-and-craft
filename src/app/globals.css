@@ -1,0 +1,55 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: #ffffff;
+    color: #2b221e;
+  }
+
+  body {
+    font-family: var(--font-sans), system-ui, sans-serif;
+    background-color: #ffffff;
+    color: #2b221e;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-serif), Georgia, serif;
+  }
+}
+
+/* Editorial scrollbar polish */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #fdf3ef;
+}
+::-webkit-scrollbar-thumb {
+  background: #dfcac0;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #c8ada0;
+}
+
+/* Form inputs in Kiln & Craft style */
+.kc-input {
+  @apply w-full rounded-lg border border-blush-border bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-subtle outline-none transition-colors focus:border-kiln focus:ring-2 focus:ring-kiln/10;
+}
+
+.kc-btn-primary {
+  @apply inline-flex items-center justify-center rounded-full bg-kiln px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-kiln-hover disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+.kc-btn-outline {
+  @apply inline-flex items-center justify-center rounded-full border border-blush-border bg-white px-5 py-2 text-sm font-medium text-ink-body transition-colors hover:border-kiln/40 hover:text-kiln;
+}

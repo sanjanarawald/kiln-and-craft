@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675">
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FAF4EE"/>
+      <stop offset="100%" stop-color="#F0E4DA"/>
+    </linearGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFDF8" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#FFF6E8" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="675" fill="url(#wall)"/>
+  <!-- Floor -->
+  <rect x="0" y="485" width="1200" height="190" fill="#E2D3C6"/>
+  <!-- Tall industrial studio window -->
+  <rect x="90" y="55" width="320" height="390" rx="6" fill="#FFFFFF" stroke="#D3C0B2" stroke-width="8"/>
+  <line x1="250" y1="55" x2="250" y2="445" stroke="#D3C0B2" stroke-width="6"/>
+  <line x1="90" y1="185" x2="410" y2="185" stroke="#D3C0B2" stroke-width="6"/>
+  <line x1="90" y1="315" x2="410" y2="315" stroke="#D3C0B2" stroke-width="6"/>
+  <!-- Diagonal sunbeam -->
+  <polygon points="410,55 860,675 340,675 90,445" fill="url(#sun)"/>
+  <!-- Wooden shelving unit filled with stoneware vessels -->
+  <g fill="#B38967">
+    <rect x="520" y="135" width="540" height="12" rx="3"/>
+    <rect x="520" y="255" width="540" height="12" rx="3"/>
+    <rect x="520" y="375" width="540" height="12" rx="3"/>
+    <rect x="545" y="135" width="10" height="350"/>
+    <rect x="1025" y="135" width="10" height="350"/>
+  </g>
+  <!-- Vessels on shelf 1 -->
+  <rect x="580" y="88" width="44" height="47" rx="8" fill="#822914" opacity="0.82"/>
+  <rect x="640" y="96" width="36" height="39" rx="6" fill="#5D7787"/>
+  <rect x="690" y="80" width="52" height="55" rx="14" fill="#D5C2B4"/>
+  <ellipse cx="810" cy="115" rx="36" ry="20" fill="#7C8E79"/>
+  <rect x="875" y="92" width="42" height="43" rx="8" fill="#E8DFD5" stroke="#C5B3A4" stroke-width="2"/>
+  <rect x="936" y="72" width="48" height="63" rx="10" fill="#9E563B"/>
+  <!-- Vessels on shelf 2 -->
+  <ellipse cx="605" cy="238" rx="38" ry="17" fill="#5D7787"/>
+  <rect x="668" y="198" width="46" height="57" rx="10" fill="#C9A88F"/>
+  <rect x="740" y="208" width="42" height="47" rx="8" fill="#E8DFD5" stroke="#C5B3A4" stroke-width="2"/>
+  <rect x="805" y="192" width="54" height="63" rx="18" fill="#31573B" opacity="0.75"/>
+  <rect x="886" y="210" width="40" height="45" rx="7" fill="#B56E52"/>
+  <rect x="945" y="204" width="46" height="51" rx="10" fill="#6F8694"/>
+  <!-- Vessels on shelf 3 -->
+  <rect x="580" y="325" width="52" height="50" rx="12" fill="#D5C2B4"/>
+  <rect x="654" y="318" width="44" height="57" rx="9" fill="#58707D"/>
+  <rect x="720" y="330" width="40" height="45" rx="8" fill="#A05A3F"/>
+  <ellipse cx="835" cy="358" rx="44" ry="17" fill="#E2D5C8"/>
+  <rect x="910" y="320" width="48" height="55" rx="12" fill="#46694E"/>
+  <!-- Studio oak worktable -->
+  <rect x="170" y="470" width="520" height="22" rx="4" fill="#9B6E4A"/>
+  <rect x="200" y="492" width="20" height="120" fill="#7D5638"/>
+  <rect x="640" y="492" width="20" height="120" fill="#7D5638"/>
+  <!-- Clay bowl & plant on table -->
+  <ellipse cx="320" cy="454" rx="42" ry="16" fill="#B76A4C"/>
+  <rect x="440" y="420" width="38" height="50" rx="8" fill="#D8C8B9"/>
+  <path d="M459 420 Q442 375 420 368 M459 420 Q475 370 502 365 M459 420 Q459 360 462 342" stroke="#31573B" stroke-width="5" stroke-linecap="round" fill="none"/>
+  <ellipse cx="422" cy="366" rx="14" ry="6" transform="rotate(-25 422 366)" fill="#4D7856"/>
+  <ellipse cx="496" cy="365" rx="14" ry="6" transform="rotate(20 496 365)" fill="#4D7856"/>
+  <ellipse cx="462" cy="340" rx="9" ry="14" fill="#31573B"/>
+  <!-- Pottery wheel silhouette -->
+  <rect x="820" y="510" width="160" height="90" rx="10" fill="#7B8285"/>
+  <ellipse cx="900" cy="505" rx="68" ry="16" fill="#B9C0C2"/>
+  <ellipse cx="900" cy="498" rx="48" ry="10" fill="#9FA6A8"/>
+  <path d="M878 496 L883 458 Q900 450 917 458 L922 496 Z" fill="#A66B4F"/>
+</svg>

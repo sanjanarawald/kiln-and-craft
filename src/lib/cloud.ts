@@ -40,6 +40,8 @@ function services() {
 
 /* ---------- Accounts ---------- */
 
+export const currentUid = () => auth?.currentUser?.uid;
+
 export function watchUser(
   onUser: (user: UserProfile | null) => void,
   onError: (e: Error) => void
@@ -62,7 +64,10 @@ export function watchUser(
         };
         onUser(snap.exists() ? (snap.data() as UserProfile) : fallback);
       },
-      onError
+      (e) => {
+        // Signing out cuts off this read, which is not a fault worth reporting.
+        if (currentUid() === account.uid) onError(e);
+      }
     );
   });
   return () => {
@@ -103,29 +108,38 @@ export function watchAdmin(uid: string, onData: (isAdmin: boolean) => void) {
   );
 }
 
-// Creates the account, or signs in if the email already has one, then records it as an Admin.
-export async function signUpAdmin(email: string, password: string): Promise<string> {
+// Records an account as an Admin: a new one, or a customer's own with its password.
+// An email that is already an Admin is refused.
+export async function signUpAdmin(email: string, password: string) {
   const { auth, db } = services();
+  const before = auth.currentUser?.uid;
   try {
     await register(email.split('@')[0], email, password);
   } catch (e) {
     if ((e as { code?: string }).code !== 'auth/email-already-in-use') throw e;
-    await logIn(email, password);
+    try {
+      await logIn(email, password);
+    } catch {
+      throw Object.assign(new Error('Email in use'), { code: 'kc/email-in-use' });
+    }
   }
   const ref = doc(db, 'admins', auth.currentUser!.uid);
-  if (!(await getDoc(ref)).exists()) await setDoc(ref, { createdAt: new Date().toISOString() });
-  return auth.currentUser!.uid;
+  if ((await getDoc(ref)).exists()) {
+    // A refused sign-up should not leave someone newly signed in.
+    if (auth.currentUser!.uid !== before) await logOut();
+    throw Object.assign(new Error('Already an Admin'), { code: 'kc/admin-exists' });
+  }
+  await setDoc(ref, { createdAt: new Date().toISOString() });
 }
 
 // Signs in, and refuses an account that has not signed up as an Admin.
-export async function signInAdmin(email: string, password: string): Promise<string> {
+export async function signInAdmin(email: string, password: string) {
   const { auth, db } = services();
   await logIn(email, password);
   const uid = auth.currentUser!.uid;
   if (!(await getDoc(doc(db, 'admins', uid))).exists()) {
     throw Object.assign(new Error('Not an Admin'), { code: 'kc/not-admin' });
   }
-  return uid;
 }
 
 /* ---------- Saved workshops ---------- */

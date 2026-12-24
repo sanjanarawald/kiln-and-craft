@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { isFirebaseConfigured } from './firebase';
+import { describeSyncError } from './syncError';
 import * as cloud from './cloud';
 import {
   SEED_BOOKINGS,
@@ -94,7 +95,6 @@ interface AppContextValue {
   currentUser: UserProfile | null;
 
   isAdmin: boolean; // has signed up as an Admin
-  adminUnlocked: boolean; // has entered their password on /admin since the page loaded
   signUpAdmin: (email: string, password: string) => Promise<void>;
   signInAdmin: (email: string, password: string) => Promise<void>;
   accessReady: boolean; // false while we are still finding out who this is
@@ -102,6 +102,7 @@ interface AppContextValue {
   toggleSaved: (eventId: string) => void;
 
   syncError: string;
+  dismissSyncError: () => void;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (name: string, email: string, password: string) => Promise<void>;
   signOut: () => void;
@@ -176,13 +177,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [syncError, setSyncError] = useState('');
   const [liveSaved, setLiveSaved] = useState<string[]>([]);
   const [adminCheck, setAdminCheck] = useState<{ uid: string; value: boolean } | null>(null);
-  // Deliberately not saved anywhere, so opening /admin afresh asks for the password again.
-  const [unlockedUid, setUnlockedUid] = useState<string | null>(null);
 
-  const report = useCallback((e: unknown) => {
+  const report = useCallback((e: unknown, action: 'load' | 'save' = 'save') => {
     console.error(e);
-    setSyncError('Could not reach the database, so your last change may not be saved.');
+    setSyncError(describeSyncError(e, action));
   }, []);
+  const dismissSyncError = useCallback(() => setSyncError(''), []);
 
   // Demo mode: restore from localStorage
   useEffect(() => {
@@ -229,20 +229,30 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         };
       });
       setAuthReady(true);
-    }, report);
+    }, (e) => report(e, 'load'));
   }, [report]);
 
   const uid = state.currentUser?.id;
+  // A warning belongs to the account that saw it. Declared before the listeners below.
+  useEffect(() => setSyncError(''), [uid]);
+
+  // Signing out cuts off private reads before they are unsubscribed, so those are ignored.
+  const readFailed = useCallback(
+    (e: unknown) => {
+      if (cloud.currentUid() === uid) report(e, 'load');
+    },
+    [uid, report]
+  );
   useEffect(() => {
     setLiveSaved([]);
     setAdminCheck(null);
     if (!isFirebaseConfigured || !uid) return;
     const stops = [
       cloud.watchAdmin(uid, (value) => setAdminCheck({ uid, value })),
-      cloud.watchSaved(uid, setLiveSaved, report),
+      cloud.watchSaved(uid, setLiveSaved, readFailed),
     ];
     return () => stops.forEach((stop) => stop());
-  }, [uid, report]);
+  }, [uid, readFailed]);
 
   const currentUser = state.currentUser;
   const isAdmin = isFirebaseConfigured
@@ -264,18 +274,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         },
         (e) => {
           setHydrated(true);
-          report(e);
+          readFailed(e);
         }
       ),
     ];
     if (uid) {
       stops.push(
-        cloud.watchBookings(uid, (bookings) => setState((prev) => ({ ...prev, bookings })), report),
-        cloud.watchExpenses(uid, (expenses) => setState((prev) => ({ ...prev, expenses })), report)
+        cloud.watchBookings(uid, (bookings) => setState((prev) => ({ ...prev, bookings })), readFailed),
+        cloud.watchExpenses(uid, (expenses) => setState((prev) => ({ ...prev, expenses })), readFailed)
       );
     }
     return () => stops.forEach((stop) => stop());
-  }, [authReady, uid, report]);
+  }, [authReady, uid, readFailed]);
 
   // The database rules are the real protection; this stops the screen acting as if it worked.
   // Pass a workshop id to also require that it belongs to this Admin.
@@ -334,32 +344,27 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const signUpAdmin = useCallback(
     async (email: string, password: string) => {
-      if (isFirebaseConfigured) {
-        setUnlockedUid(await cloud.signUpAdmin(email, password));
-        return;
-      }
-      await signIn(email, password);
+      if (isFirebaseConfigured) return cloud.signUpAdmin(email, password);
       const address = email.trim().toLowerCase();
       const id = address === DEMO_ADMIN_EMAIL ? DEMO_ADMIN_ID : `usr-${address}`;
+      if (id === DEMO_ADMIN_ID || state.adminIds?.includes(id)) {
+        throw Object.assign(new Error('Already an Admin'), { code: 'kc/admin-exists' });
+      }
+      await signIn(email, password);
       commit((prev) => ({ ...prev, adminIds: [...new Set([...(prev.adminIds ?? []), id])] }));
-      setUnlockedUid(id);
     },
-    [commit, signIn]
+    [commit, signIn, state.adminIds]
   );
 
   const signInAdmin = useCallback(
     async (email: string, password: string) => {
-      if (isFirebaseConfigured) {
-        setUnlockedUid(await cloud.signInAdmin(email, password));
-        return;
-      }
+      if (isFirebaseConfigured) return cloud.signInAdmin(email, password);
       await signIn(email, password);
       const address = email.trim().toLowerCase();
       const id = address === DEMO_ADMIN_EMAIL ? DEMO_ADMIN_ID : `usr-${address}`;
       if (id !== DEMO_ADMIN_ID && !state.adminIds?.includes(id)) {
         throw Object.assign(new Error('Not an Admin'), { code: 'kc/not-admin' });
       }
-      setUnlockedUid(id);
     },
     [signIn, state.adminIds]
   );
@@ -382,7 +387,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
 
   const signOut = useCallback(() => {
-    setUnlockedUid(null);
     if (isFirebaseConfigured) {
       cloud.logOut().catch(report);
       return;
@@ -806,13 +810,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         alerts: state.alerts,
         currentUser,
         isAdmin,
-        adminUnlocked: Boolean(uid) && unlockedUid === uid,
         signUpAdmin,
         signInAdmin,
         accessReady,
         savedIds,
         toggleSaved,
         syncError,
+        dismissSyncError,
         signIn,
         signUp,
         signOut,

@@ -50,9 +50,9 @@ Firebase Storage is not used. Photos are resized in the browser and saved in Fir
 ## Admins
 
 An **Admin** is someone who runs workshops. Visiting `/admin` shows **Sign up as an Admin**, with
-**Sign in instead** below it; both take only an email and password. The panel opens after either
-one, and asks again whenever `/admin` is opened afresh or reloaded, even for an account already
-signed in to the site. Each Admin sees and changes only their own workshops, bookings and
+**Sign in instead** below it; both take only an email and password. Signing up with an email that
+is already an Admin is refused; a customer account can sign up once with its own password. An Admin who is
+already signed in goes straight to the panel. Each Admin sees and changes only their own workshops, bookings and
 expenses, which `firestore.rules` enforces. Publish the rules (see above) before this works.
 Nothing on the public site links to `/admin`.
 

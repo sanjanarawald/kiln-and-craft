@@ -8,7 +8,7 @@ import { useAppStore } from '@/lib/store';
 
 export function Navbar() {
   const pathname = usePathname();
-  const { currentUser, signOut, syncError } = useAppStore();
+  const { currentUser, signOut, syncError, dismissSyncError } = useAppStore();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -130,6 +130,9 @@ export function Navbar() {
       {syncError && (
         <p role="alert" className="bg-kiln-tint px-5 py-1.5 text-center text-[12.5px] text-kiln">
           {syncError}
+          <button type="button" onClick={dismissSyncError} className="ml-3 font-semibold underline">
+            Dismiss
+          </button>
         </p>
       )}
     </header>

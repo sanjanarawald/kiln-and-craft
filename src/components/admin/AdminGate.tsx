@@ -5,9 +5,9 @@ import Link from 'next/link';
 import { ShieldCheck } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
 
-// The Admin Panel opens only after an Admin enters their email and password here.
+// Signed-in Admins go straight to the panel; everyone else signs up or signs in first.
 export function AdminGate({ children }: { children: React.ReactNode }) {
-  const { isAdmin, adminUnlocked, accessReady, signUpAdmin, signInAdmin } = useAppStore();
+  const { isAdmin, accessReady, signUpAdmin, signInAdmin } = useAppStore();
   const [signingIn, setSigningIn] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -17,7 +17,8 @@ export function AdminGate({ children }: { children: React.ReactNode }) {
   if (!accessReady) {
     return <div className="min-h-screen p-24 text-center text-ink-muted">Checking access…</div>;
   }
-  if (isAdmin && adminUnlocked) return <>{children}</>;
+  // Waiting for "busy" stops the panel flashing up during a sign-up that gets refused.
+  if (isAdmin && !busy) return <>{children}</>;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -32,13 +33,15 @@ export function AdminGate({ children }: { children: React.ReactNode }) {
       setError(
         code === 'auth/invalid-credential' || code === 'auth/wrong-password'
           ? 'Email or password is incorrect.'
-          : code === 'kc/not-admin'
-            ? 'This account is not an Admin yet. Sign up as an Admin first.'
-            : code === 'auth/weak-password'
-            ? 'Use a password of at least 6 characters.'
-            : code === 'permission-denied'
-              ? 'The database refused this. Its security rules may need publishing.'
-              : 'Something went wrong. Please try again.'
+          : code === 'kc/admin-exists' || code === 'kc/email-in-use'
+            ? 'Account already exists. Sign in instead.'
+            : code === 'kc/not-admin'
+              ? 'This account is not an Admin yet. Sign up as an Admin first.'
+              : code === 'auth/weak-password'
+                ? 'Use a password of at least 6 characters.'
+                : code === 'permission-denied'
+                  ? 'The database refused this. Its security rules may need publishing.'
+                  : 'Something went wrong. Please try again.'
       );
     }
     setPassword('');

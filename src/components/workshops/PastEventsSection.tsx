@@ -15,7 +15,7 @@ interface PastEventsSectionProps {
 export function PastEventsSection({
   events,
   title = 'Past studio sessions',
-  subtitle = 'Expired workshops preserved here so you can explore the craft and community hosted on Kiln & Craft.',
+  subtitle = 'Expired events preserved here so you can explore the craft and community hosted on Kiln & Craft.',
 }: PastEventsSectionProps) {
   const { subscribeSeriesAlert } = useAppStore();
   const [selectedCategory, setSelectedCategory] = useState('All');

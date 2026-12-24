@@ -15,7 +15,7 @@ export function SaveButton({ eventId, withLabel = false }: { eventId: string; wi
       // Saving needs an account, so visitors are sent to sign in first.
       onClick={() => (currentUser ? toggleSaved(eventId) : router.push('/auth'))}
       aria-pressed={saved}
-      aria-label={saved ? 'Remove from saved workshops' : 'Save workshop'}
+      aria-label={saved ? 'Remove from saved events' : 'Save event'}
       className={`relative z-10 inline-flex items-center gap-1.5 rounded-full border bg-white text-[12px] font-medium transition-colors hover:border-kiln/40 hover:text-kiln ${
         saved ? 'border-kiln/40 text-kiln' : 'border-blush-border text-ink-muted'
       } ${withLabel ? 'px-3.5 py-1.5' : 'p-2'}`}

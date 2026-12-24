@@ -71,7 +71,7 @@ function DiscoverContent() {
       <section className="bg-white">
         <div className="mx-auto max-w-[1060px] px-5 pb-8 pt-10 sm:px-8 sm:pt-12">
           <h1 className="font-serif text-[34px] font-semibold tracking-tight text-ink sm:text-[40px]">
-            Discover hands on workshops
+            Discover hands on events
           </h1>
           <p className="mt-1.5 max-w-xl text-[13.5px] leading-relaxed text-ink-body">
             Browse upcoming pottery, watercolor, printmaking, and textile sessions hosted by
@@ -86,7 +86,7 @@ function DiscoverContent() {
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search workshops, crafts, or studios..."
+                placeholder="Search events, crafts, or studios..."
                 className="w-full rounded-full border border-blush-border bg-white py-2.5 pl-10 pr-10 text-[13.5px] text-ink placeholder:text-ink-subtle outline-none transition-colors focus:border-kiln focus:ring-2 focus:ring-kiln/10"
               />
               {query && (
@@ -236,7 +236,7 @@ function DiscoverContent() {
           {filteredUpcoming.length === 0 ? (
             <div className="mt-6 rounded-2xl border border-blush-border bg-white px-6 py-14 text-center">
               <p className="font-serif text-[22px] text-ink">
-                No matching upcoming workshops
+                No matching upcoming events
               </p>
               <p className="mt-1.5 text-[13px] text-ink-body">
                 Try broadening your search terms or browse our past sessions below to see
@@ -247,7 +247,7 @@ function DiscoverContent() {
                 onClick={clearFilters}
                 className="kc-btn-primary mt-5"
               >
-                Show all workshops
+                Show all events
               </button>
             </div>
           ) : (

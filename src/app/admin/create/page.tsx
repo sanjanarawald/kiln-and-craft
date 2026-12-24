@@ -119,7 +119,7 @@ function WorkshopLoader() {
 
   if (!hydrated) return loading;
   if (sourceId && source?.hostId !== currentUser?.id) {
-    return <Notice text="This workshop is not available to change from your account." />;
+    return <Notice text="This event is not available to change from your account." />;
   }
   if (loadError) return <Notice text="Could not load the photos. Please try again." />;
   if (photoSetId && stored?.id !== photoSetId) return loading;
@@ -270,7 +270,7 @@ function WorkshopForm({
       return;
     }
     if (isLiveFirebase && !currentUser) {
-      setPublishError('Sign in to publish a workshop.');
+      setPublishError('Sign in to publish an event.');
       return;
     }
 
@@ -385,7 +385,7 @@ function WorkshopForm({
   }
 
   const heading =
-    mode === 'edit' ? 'Edit workshop' : mode === 'next' ? 'Run the next edition' : 'Create a workshop';
+    mode === 'edit' ? 'Edit event' : mode === 'next' ? 'Run the next edition' : 'Create an event';
   const intro =
     mode === 'edit'
       ? 'Change any detail and save. Bookings already made are kept.'
@@ -393,7 +393,7 @@ function WorkshopForm({
         ? 'Pick the new date and time, and update anything else that has changed.'
         : 'Share your craft with local makers. Set your session details, seat limit, and materials included.';
   const action =
-    mode === 'edit' ? 'Save changes' : mode === 'next' ? 'Publish next edition' : 'Publish workshop';
+    mode === 'edit' ? 'Save changes' : mode === 'next' ? 'Publish next edition' : 'Publish event';
 
   return (
     <div className="flex min-h-[calc(100svh-79px)] flex-col bg-white">
@@ -419,7 +419,7 @@ function WorkshopForm({
             <div className="space-y-5">
               <div>
                 <label className="mb-1.5 block text-[12px] font-semibold text-ink">
-                  Workshop title
+                  Event title
                 </label>
                 <input
                   type="text"
@@ -618,7 +618,7 @@ function WorkshopForm({
                         type="file"
                         accept="image/*"
                         multiple
-                        aria-label="Upload workshop photos"
+                        aria-label="Upload event photos"
                         onChange={handlePhotos}
                         disabled={photos.length >= MAX_PHOTOS}
                         className="block w-full text-[12.5px] text-ink-body file:mr-3 file:cursor-pointer file:rounded-full file:border file:border-blush-border file:bg-white file:px-4 file:py-1.5 file:text-[12px] file:font-medium file:text-kiln disabled:opacity-50"
@@ -746,7 +746,7 @@ function WorkshopForm({
                   <div className="mx-auto aspect-[4/3] max-w-[300px] overflow-hidden rounded-lg">
                     <img
                       src={previewImage}
-                      alt={title || 'Workshop preview'}
+                      alt={title || 'Event preview'}
                       className="h-full w-full object-cover"
                     />
                   </div>
@@ -759,7 +759,7 @@ function WorkshopForm({
                   {(studioName || 'HEARTHSTONE CLAY STUDIO').toUpperCase()}
                 </p>
                 <h2 className="mt-1.5 font-sans text-[19px] font-bold tracking-tight text-ink">
-                  {title || 'Untitled Workshop'}
+                  {title || 'Untitled Event'}
                 </h2>
                 <p className="mt-2 text-[13px] leading-relaxed text-ink-body">
                   {description || 'Describe what makers will create and take home.'}

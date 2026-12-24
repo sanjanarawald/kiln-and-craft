@@ -62,7 +62,7 @@ export default function CalendarPage() {
     <div className="min-h-screen bg-blush/45">
       <div className="mx-auto max-w-[1060px] px-5 pb-20 pt-10 sm:px-8">
         <h1 className="font-serif text-[34px] font-semibold tracking-tight text-ink">
-          Workshop calendar
+          Event calendar
         </h1>
         <p className="mt-1.5 text-[13.5px] text-ink-body">
           See what is on and pick a day that suits you.
@@ -110,7 +110,7 @@ export default function CalendarPage() {
                   disabled={items.length === 0}
                   onClick={() => setDay(selected ? null : key)}
                   aria-pressed={selected}
-                  aria-label={`${date.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}, ${items.length} workshops`}
+                  aria-label={`${date.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}, ${items.length} events`}
                   className={`flex min-h-[52px] min-w-0 flex-col items-start gap-1 rounded-lg border p-1.5 text-left transition-colors sm:min-h-[88px] ${
                     selected
                       ? 'border-kiln bg-blush'
@@ -155,7 +155,7 @@ export default function CalendarPage() {
 
         <div className="mt-8 flex items-center justify-between gap-3">
           <p className="font-mono text-[11px] text-ink-muted">
-            {shown.length} {shown.length === 1 ? 'workshop' : 'workshops'}
+            {shown.length} {shown.length === 1 ? 'event' : 'events'}
             {day ? ' on this day' : ' this month'}
           </p>
           {day && (
@@ -173,7 +173,7 @@ export default function CalendarPage() {
           <p className="mt-4 text-[13px] text-ink-muted">Loading…</p>
         ) : shown.length === 0 ? (
           <div className="mt-4 rounded-2xl border border-blush-border bg-white px-6 py-10 text-center">
-            <p className="text-[13px] text-ink-body">No workshops in {monthName(month)}.</p>
+            <p className="text-[13px] text-ink-body">No events in {monthName(month)}.</p>
             {nearest && (
               <button
                 type="button"

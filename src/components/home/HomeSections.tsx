@@ -70,7 +70,7 @@ export function BrowseByCraft({ upcoming }: { upcoming: WorkshopEvent[] }) {
 }
 
 const STEPS = [
-  { icon: Search, title: 'Find a workshop', text: 'Search by craft, studio, price or city.' },
+  { icon: Search, title: 'Find an event', text: 'Search by craft, studio, price or city.' },
   { icon: CalendarCheck, title: 'Reserve your seat', text: 'Choose how many seats you need. Places are limited.' },
   { icon: Ticket, title: 'Bring your ticket code', text: 'It is kept under My Bookings, ready on the day.' },
 ];
@@ -100,11 +100,11 @@ export function HowItWorks() {
 const QUESTIONS = [
   {
     q: 'Do I need any experience?',
-    a: 'Each workshop shows its skill level. Those marked Beginner or All Levels welcome first-timers.',
+    a: 'Each event shows its skill level. Those marked Beginner or All Levels welcome first-timers.',
   },
   {
     q: 'What should I bring?',
-    a: 'Each workshop page lists what is included. Wear clothes you do not mind getting marked.',
+    a: 'Each event page lists what is included. Wear clothes you do not mind getting marked.',
   },
   {
     q: 'Do I pay online?',

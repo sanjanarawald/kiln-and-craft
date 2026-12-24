@@ -85,13 +85,13 @@ export function proposeBooking(
 ): { error: string } | { proposal: BookingProposal } {
   const event = events.find((e) => e.slug === input.slug);
   if (!event || (event.status !== 'published' && event.status !== 'sold_out')) {
-    return { error: 'That workshop is not open for booking. Search again.' };
+    return { error: 'That event is not open for booking. Search again.' };
   }
-  if (new Date(event.startAtIso) < now) return { error: 'That workshop has already started.' };
+  if (new Date(event.startAtIso) < now) return { error: 'That event has already started.' };
   const seats = Number(input.seats);
   const left = getSeatsLeft(event);
   if (!Number.isInteger(seats) || seats < 1) return { error: 'Ask how many seats they want.' };
-  if (left === 0) return { error: 'That workshop is sold out.' };
+  if (left === 0) return { error: 'That event is sold out.' };
   if (seats > left) return { error: `Only ${left} seats are left.` };
   return {
     proposal: {

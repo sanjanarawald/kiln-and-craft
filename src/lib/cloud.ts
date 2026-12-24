@@ -265,7 +265,7 @@ export async function updateEventDetails(
   await runTransaction(db, async (tx) => {
     const eventRef = doc(db, 'events', event.id);
     const latest = (await tx.get(eventRef)).data() as WorkshopEvent | undefined;
-    if (!latest) throw new Error('This workshop no longer exists.');
+    if (!latest) throw new Error('This event no longer exists.');
     const capacity = patch.capacity ?? latest.capacity;
     if (capacity < latest.bookedCount) {
       throw new Error(`${latest.bookedCount} seats are already booked.`);
@@ -364,7 +364,7 @@ export async function reserve(
   return runTransaction(db, async (tx) => {
     const eventRef = doc(db, 'events', eventId);
     const event = (await tx.get(eventRef)).data() as WorkshopEvent | undefined;
-    if (!event) throw new Error('Workshop not found.');
+    if (!event) throw new Error('Event not found.');
     const booking = build(event);
     const bookedCount = event.bookedCount + booking.seats;
     if (bookedCount > event.capacity) {

@@ -37,13 +37,13 @@ export default function HomePage() {
         <div className="mx-auto grid w-full max-w-[1240px] grid-cols-1 items-center gap-10 px-5 py-14 sm:px-12 md:grid-cols-12 md:translate-x-4 md:pb-28">
           <div className="md:col-span-7">
             <h1 className="font-serif text-[34px] font-normal leading-[1.18] tracking-[-0.015em] text-ink sm:text-[43px] md:text-[34px] lg:text-[47px] xl:text-[52px]">
-              Discover <strong className="font-bold">hands-on</strong>
+              Craft events for
               <br />
-              <strong className="font-bold">workshops</strong> for makers
+              <strong className="font-bold">curious hands</strong>,
               <br />
-              with{' '}
+              hosted by{' '}
               <span className="relative inline-block font-bold">
-                Kiln <span className="italic font-semibold">&amp;</span> Craft
+                local studios
                 <span
                   aria-hidden="true"
                   className="absolute -bottom-1.5 left-0 right-0 h-[5px] bg-sage"
@@ -97,7 +97,7 @@ export default function HomePage() {
               href="/discover"
               className="inline-flex items-center gap-1.5 font-mono text-[11.5px] uppercase tracking-[0.06em] text-kiln hover:underline"
             >
-              View all upcoming workshops
+              View all upcoming events
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>

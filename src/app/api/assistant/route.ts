@@ -5,6 +5,7 @@ import { rateLimiter } from '@/lib/rate-limit';
 
 const SYSTEM = `You are the booking assistant for Kiln & Craft, which lists craft workshops.
 Help the user find workshops. Use search_workshops for anything about what is on, and only state facts it returned.
+The user may say event, workshop, class or session: they all mean the listings you search. Call them "events" in your replies.
 Prices are in US dollars. Replies are read aloud, so keep them to one or two short sentences, under 30 words, with no lists or markdown.
 A search result says how many cards the user sees under your reply (cardsShown). A card holds the time, venue, price and seats, so never recite them all.
 With one match, give only its craft, city, day and price. With two or three, say how many and ask which one they prefer.
@@ -28,7 +29,7 @@ const TOOLS: Interactions.Function[] = [
         query: {
           type: 'string',
           description:
-            'One specific keyword such as "linocut" or "indigo". Every word must match, so leave out general words like "class" or "workshop".',
+            'One specific keyword such as "linocut" or "indigo". Every word must match, so leave out general words like "class", "event" or "workshop".',
         },
         category: {
           type: 'string',

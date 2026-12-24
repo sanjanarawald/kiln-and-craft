@@ -3,6 +3,7 @@ import { Playfair, Poppins, Red_Hat_Mono } from 'next/font/google';
 import './globals.css';
 import { AppProvider } from '@/lib/store';
 import { Navbar } from '@/components/layout/Navbar';
+import { AssistantWidget } from '@/components/assistant/AssistantWidget';
 
 const playfair = Playfair({
   subsets: ['latin'],
@@ -22,9 +23,9 @@ const redHatMono = Red_Hat_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'Kiln & Craft — Hands-on Workshops for Makers',
+  title: 'Kiln & Craft — Hands-on Events for Makers',
   description:
-    'Discover and host small-group pottery, clay, watercolor, printmaking, textile, and woodcraft workshops led by independent studios.',
+    'Discover and host small-group pottery, clay, watercolor, printmaking, textile, and woodcraft events led by independent studios.',
 };
 
 export default function RootLayout({
@@ -41,6 +42,7 @@ export default function RootLayout({
         <AppProvider>
           <Navbar />
           <main>{children}</main>
+          <AssistantWidget />
         </AppProvider>
       </body>
     </html>

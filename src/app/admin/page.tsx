@@ -289,7 +289,7 @@ export default function AdminPanelPage() {
   }
 
   function exportAttendeesCsv() {
-    const header = ['Ticket Code', 'Workshop', 'Attendee', 'Email', 'Seats', 'Total', 'Status'];
+    const header = ['Ticket Code', 'Event', 'Attendee', 'Email', 'Seats', 'Total', 'Status'];
     const rows = hostBookings.map((b) => [
       b.ticketCode,
       b.eventTitle,
@@ -311,7 +311,7 @@ export default function AdminPanelPage() {
 
   const tabs: Array<{ id: HostTab; label: string }> = [
     { id: 'overview', label: 'Analytics' },
-    { id: 'events', label: `Workshops (${hostEvents.length})` },
+    { id: 'events', label: `Events (${hostEvents.length})` },
     { id: 'attendees', label: `Attendees (${activeBookings.length})` },
     { id: 'customers', label: `Returning Customers (${analytics.returningCustomersCount})` },
     { id: 'expenses', label: 'Expenses & Profit' },
@@ -332,7 +332,7 @@ export default function AdminPanelPage() {
           </div>
           <Link href="/admin/create" className="kc-btn-primary gap-1.5 self-start sm:self-auto">
             <Plus className="h-4 w-4" />
-            New workshop
+            New event
           </Link>
         </div>
 
@@ -429,7 +429,7 @@ export default function AdminPanelPage() {
           <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
             <div className="rounded-2xl border border-blush-border bg-white p-6 lg:col-span-8">
               <h2 className="font-serif text-[20px] font-medium text-ink">
-                Revenue vs. Net Profit by Workshop
+                Revenue vs. Net Profit by Event
               </h2>
               <p className="mt-0.5 text-[12.5px] text-ink-muted">
                 Calculated from confirmed bookings minus platform fees and logged expenses.
@@ -641,7 +641,7 @@ export default function AdminPanelPage() {
                 <thead className="border-b border-blush-border bg-blush/50 font-mono text-[10px] uppercase tracking-wider text-ink-muted">
                   <tr>
                     <th className="px-5 py-3">Guest</th>
-                    <th className="px-4 py-3">Workshop</th>
+                    <th className="px-4 py-3">Event</th>
                     <th className="px-4 py-3">Ticket</th>
                     <th className="px-4 py-3">Seats</th>
                     <th className="px-4 py-3">Total</th>
@@ -712,7 +712,7 @@ export default function AdminPanelPage() {
                     <th className="px-4 py-3">Bookings</th>
                     <th className="px-4 py-3">Total Seats</th>
                     <th className="px-4 py-3">Total Spend</th>
-                    <th className="px-4 py-3">Latest Workshop</th>
+                    <th className="px-4 py-3">Latest Event</th>
                     <th className="px-5 py-3">Loyalty</th>
                   </tr>
                 </thead>
@@ -756,7 +756,7 @@ export default function AdminPanelPage() {
               className="rounded-2xl border border-blush-border bg-white p-6 lg:col-span-5"
             >
               <h2 className="font-serif text-[20px] font-medium text-ink">
-                Log workshop expense
+                Log event expense
               </h2>
               <p className="mt-0.5 text-[12.5px] text-ink-muted">
                 Track clay, glazes, kiln firing, and venue costs to see true net profit.
@@ -765,7 +765,7 @@ export default function AdminPanelPage() {
               <div className="mt-5 space-y-4">
                 <div>
                   <label className="mb-1 block text-[12px] font-semibold text-ink">
-                    Workshop
+                    Event
                   </label>
                   <select
                     value={expEventId}
@@ -890,11 +890,11 @@ export default function AdminPanelPage() {
         >
           <div
             role="dialog"
-            aria-label="Delete workshop"
+            aria-label="Delete event"
             onClick={(e) => e.stopPropagation()}
             className="w-full max-w-md rounded-2xl border border-blush-border bg-white p-6 shadow-2xl"
           >
-            <h3 className="font-serif text-[22px] font-medium text-ink">Delete this workshop?</h3>
+            <h3 className="font-serif text-[22px] font-medium text-ink">Delete this event?</h3>
             <p className="mt-2 text-[13px] leading-relaxed text-ink-body">
               &ldquo;{deleteTarget.title}&rdquo; and its photos will be removed for good.
               {activeBookings.some((b) => b.eventId === deleteTarget.id) &&
@@ -920,7 +920,7 @@ export default function AdminPanelPage() {
                 onClick={handleDelete}
                 className="kc-btn-primary px-4 py-2 text-[12.5px]"
               >
-                {saving ? 'Deleting…' : 'Delete workshop'}
+                {saving ? 'Deleting…' : 'Delete event'}
               </button>
             </div>
           </div>

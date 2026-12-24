@@ -30,7 +30,7 @@ const STORAGE_KEY = 'kiln_and_craft_state_v1';
 const PLATFORM_FEE_RATE = 0.08;
 // Demo mode only. It guards sample data kept in the visitor's own browser.
 export const DEMO_ADMIN_EMAIL = 'admin@kilnandcraft.demo';
-const DEMO_ADMIN_ID = 'host-maya'; // owns the sample workshops
+const DEMO_ADMIN_ID = 'host-maya'; // owns the sample events
 
 interface PersistedState {
   events: WorkshopEvent[];
@@ -40,7 +40,7 @@ interface PersistedState {
   hosts: HostProfileSummary[];
   alerts: SeriesAlert[];
   currentUser: UserProfile | null;
-  saved?: Record<string, string[]>; // demo mode: saved workshop ids for each user
+  saved?: Record<string, string[]>; // demo mode: saved event ids for each user
   adminIds?: string[]; // demo mode: accounts that signed up as an Admin
 }
 
@@ -293,7 +293,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     (eventId?: string) => {
       if (!isAdmin) throw new Error('Only an Admin can do this.');
       if (eventId && state.events.find((e) => e.id === eventId)?.hostId !== uid) {
-        throw new Error('You can only change your own workshops.');
+        throw new Error('You can only change your own events.');
       }
     },
     [isAdmin, state.events, uid]
@@ -441,7 +441,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               {
                 url: input.locationPhotoUrl,
                 alt: `${input.hostStudio} studio space`,
-                caption: input.locationPhotoCaption || 'Workshop studio interior',
+                caption: input.locationPhotoCaption || 'Event studio interior',
               },
             ]
           : [],
@@ -469,7 +469,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
       if (isFirebaseConfigured) {
         const user = state.currentUser;
-        if (!user) throw new Error('Sign in to publish a workshop.');
+        if (!user) throw new Error('Sign in to publish an event.');
         const all = input.locationPhotos ?? [];
         const photos = all.filter((p) => p.url.startsWith('data:'));
         const record: WorkshopEvent = {
@@ -531,7 +531,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     async (id: string, patch: Partial<WorkshopEvent>, photos: EventMedia[] | null) => {
       assertAdmin(id);
       const target = state.events.find((e) => e.id === id);
-      if (!target) throw new Error('This workshop no longer exists.');
+      if (!target) throw new Error('This event no longer exists.');
       const next: Partial<WorkshopEvent> = { ...patch };
 
       if (isFirebaseConfigured) {
@@ -603,7 +603,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     async (eventId: string, summary: string, photos: EventMedia[]) => {
       assertAdmin(eventId);
       const target = state.events.find((e) => e.id === eventId);
-      if (!target) throw new Error('This workshop no longer exists.');
+      if (!target) throw new Error('This event no longer exists.');
       if (isFirebaseConfigured) {
         await cloud.saveRecap(target, summary, photos);
         return;
@@ -633,7 +633,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     async (input: BookEventInput) => {
       const target = state.events.find((e) => e.id === input.eventId);
       if (!target) {
-        return { ok: false as const, error: 'Workshop not found.' };
+        return { ok: false as const, error: 'Event not found.' };
       }
       if (target.status === 'expired' || target.status === 'cancelled') {
         return { ok: false as const, error: 'This session has already ended.' };

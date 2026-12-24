@@ -72,7 +72,7 @@ export default function EventDetailPage() {
     setFromHost(new URLSearchParams(window.location.search).get('from') === 'admin');
   }, []);
   const backHref = fromHost ? '/admin?tab=events' : '/discover';
-  const backLabel = fromHost ? 'Back to your workshops' : 'Back to Discover';
+  const backLabel = fromHost ? 'Back to your events' : 'Back to Discover';
 
   // Sign-in can finish after the page has loaded.
   useEffect(() => {
@@ -89,7 +89,7 @@ export default function EventDetailPage() {
     return (
       <div className="min-h-screen bg-white">
         <div className="mx-auto max-w-[1060px] px-5 py-24 text-center sm:px-8">
-          <h1 className="font-serif text-[32px] text-ink">Workshop not found</h1>
+          <h1 className="font-serif text-[32px] text-ink">Event not found</h1>
           <p className="mt-2 text-[14px] text-ink-body">
             This session may have been removed or moved.
           </p>
@@ -289,7 +289,7 @@ export default function EventDetailPage() {
               <div className="mt-9 border-t border-blush-border pt-7">
                 <div className="flex items-center justify-between">
                   <h2 className="font-sans text-[15px] font-semibold text-ink">
-                    Previous editions of this workshop
+                    Previous editions of this event
                   </h2>
                   <span className="rounded-full bg-sage-tint px-2.5 py-0.5 font-mono text-[10px] text-sage">
                     {event.previousEditions.length} past{' '}
@@ -444,7 +444,7 @@ export default function EventDetailPage() {
               {isExpired ? (
                 <form onSubmit={handleNotify} className="mt-6 space-y-3 border-t border-blush-border pt-5">
                   <p className="text-[13px] leading-relaxed text-ink-body">
-                    This workshop has concluded, but we&apos;ll notify you if{' '}
+                    This event has concluded, but we&apos;ll notify you if{' '}
                     <span className="font-medium text-ink">{event.hostStudio}</span> opens
                     another date.
                   </p>

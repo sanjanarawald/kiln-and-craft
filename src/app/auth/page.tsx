@@ -57,8 +57,8 @@ function AuthFormContent() {
         </h1>
         <p className="mt-1 text-[13px] text-ink-body">
           {mode === 'signin'
-            ? 'Sign in to manage your bookings and saved workshops.'
-            : 'Create an account to reserve seats and save workshops.'}
+            ? 'Sign in to manage your bookings and saved events.'
+            : 'Create an account to reserve seats and save events.'}
         </p>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">

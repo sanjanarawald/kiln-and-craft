@@ -42,7 +42,7 @@ export interface PreviousEdition {
   ratingAvg: number;
   notes: string;
   photos: EventMedia[];
-  recapSetId?: string; // workshop whose uploaded recap photos belong to this run
+  recapSetId?: string; // event whose uploaded recap photos belong to this run
 }
 
 export interface WorkshopEvent {

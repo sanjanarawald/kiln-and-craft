@@ -97,7 +97,7 @@ export function Navbar() {
                 )}
                 <Link href="/saved" onClick={() => setMenuOpen(false)} className={menuItemClass}>
                   <Heart className="h-3.5 w-3.5" />
-                  Saved workshops
+                  Saved events
                 </Link>
                 <Link href="/bookings" onClick={() => setMenuOpen(false)} className={menuItemClass}>
                   <Ticket className="h-3.5 w-3.5" />

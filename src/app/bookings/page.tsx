@@ -27,7 +27,7 @@ export default function BookingsPage() {
           My bookings
         </h1>
         <p className="mt-1.5 text-[13.5px] text-ink-body">
-          Keep track of your upcoming workshop reservations, ticket codes, and past
+          Keep track of your upcoming event reservations, ticket codes, and past
           sessions.
         </p>
 
@@ -41,7 +41,7 @@ export default function BookingsPage() {
               Explore upcoming pottery, clay, painting, and craft classes.
             </p>
             <Link href="/discover" className="kc-btn-primary mt-5">
-              Browse workshops
+              Browse events
             </Link>
           </div>
         ) : (

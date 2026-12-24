@@ -11,7 +11,7 @@ export function Footer({ compact = false }: { compact?: boolean }) {
   const { categories, currentUser } = useAppStore();
 
   const explore = [
-    { href: '/discover', label: 'All workshops' },
+    { href: '/discover', label: 'All events' },
     { href: '/calendar', label: 'Calendar' },
   ];
   const account = currentUser
@@ -53,7 +53,7 @@ export function Footer({ compact = false }: { compact?: boolean }) {
               Kiln <span className="italic font-normal">&amp;</span> Craft
             </Link>
             <p className="mt-2 max-w-[280px] leading-relaxed">
-              Small-group craft workshops hosted by independent studios.
+              Small-group craft events hosted by independent studios.
             </p>
           </div>
 

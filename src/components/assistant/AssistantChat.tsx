@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { AudioLines, Bot, X } from 'lucide-react';
+import { Bot, Phone, X } from 'lucide-react';
 import type { Interactions } from '@google/genai';
 import {
   cardsFor,
@@ -257,9 +257,7 @@ export function AssistantChat({ panel = false, open = true }: { panel?: boolean;
           <Avatar className={lines.length ? 'h-9 w-9' : 'h-20 w-20'} />
           <div>
             <p className="font-serif text-[18px] font-semibold text-ink">Event Booking Assistant</p>
-            <p role="status" className="text-[13px] text-ink-muted">
-              {voice.active ? status : 'Ready to help'}
-            </p>
+            <p className="text-[13px] text-ink-muted">Ready to help</p>
           </div>
         </div>
       )}
@@ -328,8 +326,17 @@ export function AssistantChat({ panel = false, open = true }: { panel?: boolean;
       </div>
 
       <div className={panel ? 'px-3 pb-3' : 'mt-3'}>
-        {voice.active && !panel && (
-          <p role="status" className="mt-3 text-center text-[13px] font-semibold text-ink">
+        {voice.active && (
+          <p
+            role="status"
+            className="mx-auto mt-1 flex w-fit items-center gap-2 rounded-full border border-blush-border bg-blush px-4 py-1.5 text-[13px] font-semibold text-ink"
+          >
+            <span
+              aria-hidden
+              className={`h-2.5 w-2.5 rounded-full motion-safe:animate-pulse ${
+                voice.speaking ? 'bg-kiln' : voice.transcribing || busy ? 'bg-ink-subtle' : 'bg-sage'
+              }`}
+            />
             {status}
           </p>
         )}
@@ -371,15 +378,13 @@ export function AssistantChat({ panel = false, open = true }: { panel?: boolean;
               aria-label="Start voice conversation"
               className="kc-btn-primary"
             >
-              <AudioLines className="h-4 w-4" />
+              <Phone className="h-4 w-4" />
             </button>
           )}
         </form>
-        {panel && (
+        {panel && !voice.active && (
           <p className="mt-2 text-center text-[12px] text-ink-muted">
-            {voice.active
-              ? 'Voice is on. I’ll listen after I speak.'
-              : 'Type, or tap the voice button to talk.'}
+            Type, or tap the call button to talk.
           </p>
         )}
       </div>

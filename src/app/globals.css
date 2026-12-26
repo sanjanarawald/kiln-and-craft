@@ -53,3 +53,27 @@
 .kc-btn-outline {
   @apply inline-flex items-center justify-center rounded-full border border-blush-border bg-white px-5 py-2 text-sm font-medium text-ink-body transition-colors hover:border-kiln/40 hover:text-kiln;
 }
+
+/* Draws the eye to the assistant button, twice, unless the visitor prefers less motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .kc-wiggle {
+    animation: kc-wiggle 1.2s ease-in-out 2;
+  }
+}
+
+@keyframes kc-wiggle {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  15%,
+  45%,
+  75% {
+    transform: rotate(-14deg);
+  }
+  30%,
+  60%,
+  90% {
+    transform: rotate(14deg);
+  }
+}

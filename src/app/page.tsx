@@ -42,13 +42,7 @@ export default function HomePage() {
               <strong className="font-bold">curious hands</strong>,
               <br />
               hosted by{' '}
-              <span className="relative inline-block font-bold">
-                local studios
-                <span
-                  aria-hidden="true"
-                  className="absolute -bottom-1.5 left-0 right-0 h-[5px] bg-sage"
-                />
-              </span>
+              <strong className="font-bold">local studios</strong>.
             </h1>
           </div>
 

@@ -15,8 +15,8 @@ export async function POST(request: Request) {
   const { text } = await request.json().catch(() => ({ text: '' }));
   if (typeof text !== 'string' || !text.trim()) return fail('Nothing to read.', 400);
 
-  // George, a default voice. Set ELEVENLABS_VOICE_ID to use another.
-  const voice = process.env.ELEVENLABS_VOICE_ID || 'JBFqnCBsd6RMkjVDRZzb';
+  // Sarah, a default female voice. Set ELEVENLABS_VOICE_ID to use another.
+  const voice = process.env.ELEVENLABS_VOICE_ID || 'EXAVITQu4vr4xnSDxMaL';
 
   try {
     const response = await fetch(
